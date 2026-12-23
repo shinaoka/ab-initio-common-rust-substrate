@@ -55,6 +55,8 @@ and the long-range electrostatic interaction remains only in the Hartree term of
 - The density read in is scaled by a constant so that \\( 4\pi\int r^2 n^{a}\\, dr = Z\_I \\).
   Some distributed files have tables whose integral does not match \\( Z\_I \\) (example: about 4.5 for C6.0, with \\( Z = 4 \\)).
   Therefore the renormalization cannot be omitted.
+  The integral that fixes the constant is taken as the plain sum \\( 4\pi\,\Delta\sum\_i r\_i^3 n^{a}(r\_i) \\) over **all** points of the table
+  (\\( \Delta \\) is the spacing in \\( \ln r \\)), with no reduced weight at the two ends and no cut at \\( r\_{c,I} \\).
 - \\( V^{\mathrm{loc}}\_I \\): the third column of the `<Pseudo.Potentials` block of the VPS file (Section 2.4 of [Nonlocal pseudopotential](nonlocal-pseudopotential.md)).
 - \\( r\_{c,I} \\): `radial.cutoff.pao` in the PAO file. Not the number in the basis name (e.g. `C6.0`).
 - For empty atoms (species with `AtomSpecies` equal to 0), \\( V^{\mathrm{na}} = 0 \\) and \\( n^{a} = 0 \\).
@@ -64,7 +66,8 @@ and the long-range electrostatic interaction remains only in the Hartree term of
 \\( V^{\mathrm{na}}\_I \\) is held as a table on the radial grid \\( \\{r\_i\\} \\) of the VPS file. The procedure is as follows.
 
 1. From the renormalized \\( n^{a}\_I \\), compute \\( V^{a}\_{H,I}(r\_i) \\) by numerical integration of the formula in Section 1.1
-   (\\( Z\_I/r \\) outside the density table).
+   at every point of the VPS radial grid, including points beyond the density table (\\( Z\_I/r \\) is used only beyond the VPS grid).
+   The quadrature is given in Section 1.5.
 2. **Asymptotic correction**: at the grid point \\( r\_{\ast} \\) closest to \\( r\_{c,I} \\), compute
 
 $$
@@ -90,7 +93,7 @@ $$
 
 \\( V^{a}\_{H,I} \\) itself (after correction) is also used in the screened interatomic term of [Total energy and forces](energy-force.md).
 
-[Design] The interpolation scheme is not specified. For \\( r < r\_1 \\) (inside the first grid point), \\( V^{\mathrm{na}} \\) is extended smoothly in the form \\( a r^2 + b \\)
+[Design] The interpolation scheme is that of Section 1.5 (iii) by default. For \\( r < r\_1 \\) (inside the first grid point), \\( V^{\mathrm{na}} \\) is extended smoothly in the form \\( a r^2 + b \\)
 (since it is regular at the origin). The existing implementation also uses an extension of this form [Convention].
 
 ### 1.4 Wavenumber-space tables [Convention]
@@ -105,6 +108,69 @@ $$
 tabulates on 300 Gauss–Legendre points in the wavenumber interval \\( 10^{-6} \le k \le k\_{\max} \\) (\\( k\_{\max} = \sqrt{E} \\), where \\( E \\) is `1DFFT.EnergyCutoff`; 60 bohr⁻¹ at the default 3600 Ry).
 The wavenumber integrals are also performed on the same 300 points.
 This grid is separate from the uniform grid for overlap and kinetic energy in [Two-center integrals](two-center-overlap-kinetic.md).
+The quadratures and interpolations behind these tables are given in Section 1.5.
+
+### 1.5 Quadrature and interpolation needed to reach the fixtures [Convention]
+
+At the \\( 10^{-7} \\) Hartree level, `Una` and `UH0` are **not** independent of how the tables are built.
+The converged value of the formulas above differs from the reference output by about \\( 5\times10^{-6} \\) Hartree for H₂,
+\\( 2\times10^{-5} \\) for methane and \\( 5\times10^{-5} \\) for diamond (two atoms per cell). The following choices reproduce the reference.
+
+**(i) Interpolation of the atomic density and of \\( V^{a}\_H \\).** Both are cubic Hermite interpolants in the variable \\( x = \ln r \\) (not \\( r \\)).
+The slope at a grid point is the central difference of the two neighbouring values;
+at the first and last point, the missing neighbour is the linear extrapolation of the two nearest values.
+Beyond the last grid point, the density keeps its last value and \\( V^{a}\_{H,I} = Z\_I/r \\).
+Below the first grid point, both continue as \\( a r^2 + b \\).
+
+**(ii) Atomic Hartree potential.** At each point \\( R \\) of the VPS grid, with \\( x\_1, x\_N \\) the ends of the density table in \\( \ln r \\),
+
+$$
+V^{a}\_{H,I}(R) = \frac{4\pi}{R}\int\_{x\_1}^{\ln R} dx\\, e^{3x} n^{a}\_I(e^{x}) + 4\pi\int\_{\ln R}^{x\_N} dx\\, e^{2x} n^{a}\_I(e^{x})
+$$
+
+Each of the two integrals uses its own Gauss–Legendre rule of 1500 points in \\( x \\).
+The part inside the first grid point is dropped, and the density is not cut at \\( r\_{c,I} \\).
+The asymptotic correction and truncation of Section 1.3 are applied afterwards.
+
+**(iii) Interpolation of other radial tables.** \\( V^{\mathrm{na}} \\), the PAOs and the projector functions are cubic Hermite interpolants in \\( r \\);
+the slope at a grid point is that of the parabola through it and its two neighbours.
+At the last point, the parabola through the last three points is used. In the first interval, the cubic of the second interval is extrapolated.
+
+**(iv) Transforms to wavenumber space.** All wavenumber integrals of this chapter use the 300 Gauss–Legendre points \\( k\_q \\) of Section 1.4.
+The values at \\( k\_q \\) are obtained differently for each quantity:
+
+| Quantity | Real-space quadrature | Values at \\( k\_q \\) |
+|---|---|---|
+| \\( \tilde V^{\mathrm{na}}\_K \\) (Section 1.4) | trapezoidal rule, equally spaced in \\( \sqrt r \\), `1DFFT.NumGridR` intervals, from the first PAO grid point to \\( r\_{c,K} + 0.5 \\) | direct |
+| \\( \tilde P^{ab}\_L \\) (Section 4) | Gauss–Legendre, 300 points in \\( r \\), from the first VPS grid point to \\( r\_{c,I} + 0.5 \\) | direct |
+| projector functions \\( V^{\mathrm{na}}\_K\bar R\_{l\zeta} \\) (Section 3.5) | same rule as \\( \tilde P^{ab}\_L \\) | direct |
+| basis functions \\( \tilde R\_a \\) in the projector overlap (Section 3.5) | that of [Two-center integrals](two-center-overlap-kinetic.md), item (a) | **interpolated** from the equally spaced table \\( k\_j = j\\,k\_{\max}/N\_K \\) of that item, by the rule of (iii) applied in \\( k \\), including its first-interval rule; 0 beyond the last stored \\( k\_j \\) |
+
+The last row dominates. The spacing \\( k\_{\max}/N\_K \approx 0.067 \\) bohr⁻¹ is coarse for functions that extend to \\( r\_c \approx 5 \\) bohr,
+so the interpolated values carry an error that a direct transform does not have.
+The overlap and kinetic integrals hardly see it, because their integration points almost coincide with the table points when
+`1DFFT.NumGridK` = `1DFFT.NumGridR` (the default).
+
+**(v) Projector functions.** \\( \bar R\_{l\zeta} \\) and \\( V^{\mathrm{na}}\bar R\_{l\zeta} \\) are held as tables on the VPS grid, and products with \\( V^{\mathrm{na}} \\) are formed on the grid points.
+Both the inner products of Section 3.3 and the transform in (iv) interpolate these tables by (iii).
+The projector overlaps of Section 3.5 are stored in single precision (relative error about \\( 6\times10^{-8} \\)). The numbers below were obtained in double precision.
+
+**(vi) One-center term.** The case \\( K = I \\) of Section 4 is also evaluated as a wavenumber sum on the \\( k\_q \\), not as a radial integral.
+
+**Measured effect** (difference from the reference output, in Hartree, with the reference density matrix; M0 fixtures H₂, CH₄ and Ndia2, the two-atom diamond cell with 7×7×7 k points):
+
+| Choices applied | `UH0`: H₂ | CH₄ | Ndia2 | `Una`: H₂ | CH₄ | Ndia2 |
+|---|---|---|---|---|---|---|
+| accurate direct quadratures, density interpolated in \\( r \\) | \\( -4.3\times10^{-7} \\) | \\( -1.1\times10^{-6} \\) | \\( -3.2\times10^{-6} \\) | \\( -4.8\times10^{-6} \\) | \\( -2.0\times10^{-5} \\) | \\( -4.6\times10^{-5} \\) |
+| (i), (ii) and the normalization of Section 1.2 | \\( +1.7\times10^{-9} \\) | \\( +9.6\times10^{-8} \\) | \\( +2.6\times10^{-7} \\) | \\( -5.1\times10^{-6} \\) | \\( -1.3\times10^{-5} \\) | – |
+| the above and the last row of the table in (iv) | same | same | same | \\( +3.4\times10^{-7} \\) | \\( -1.0\times10^{-6} \\) | – |
+| all of (i)–(vi) | same | same | same | \\( +1.8\times10^{-8} \\) | \\( +6.9\times10^{-8} \\) | \\( +6.6\times10^{-8} \\) |
+
+The remaining `UH0` difference of Ndia2 is \\( 10^{-9} \\) of its value (\\( -267 \\) Hartree); its origin is not identified, and the tolerance for that number is \\( 5\times10^{-7} \\) Hartree.
+
+[Design] The reimplementation uses the choices of this section by default, so that fixtures can be compared at \\( 10^{-7} \\) Hartree.
+They are discretization choices, not physics: with `1DFFT.NumGridK` doubled, `Una` moves to within \\( 5\times10^{-7} \\) (H₂) of the direct-transform value.
+None of the tables depends on the atomic positions, so the choices do not affect the smoothness of the energy in the positions.
 
 ## 2. Classification of matrix elements [Public] [Convention]
 
@@ -211,7 +277,8 @@ let \\( u(r) = V^{\mathrm{na}}\_K(r)/10 + 10^{-13} \\), and count \\( \zeta \\) 
 - Before orthogonalization, the seed functions are normalized with the ordinary norm \\( \int r^2 \chi^2 dr \\).
 - The orthogonalization is exactly the formula of Section 3.1 (classical Gram–Schmidt, using the original seeds \\( \chi\_{l\zeta} \\) in the coefficients).
 - Terms with \\( \lvert c\_{l\zeta}\rvert < 10^{-15} \\) are discarded by setting \\( 1/c\_{l\zeta} = 0 \\). For empty atoms, all terms are discarded.
-- Radial integrals are performed with 300 Gauss–Legendre points over the interval from the first to the last point of the VPS radial grid.
+- Radial integrals are performed with 300 Gauss–Legendre points over the interval from the first to the last point of the VPS radial grid
+  (not cut at \\( r\_c \\)), on functions interpolated as in Section 1.5 (v).
 - The choice of normalization (a constant multiple of \\( \bar R \\)) cancels in \\( \lvert\beta\rangle\langle\beta\rvert/c \\), so it does not affect the expansion.
 
 [Design] In the reimplementation, the orthogonalization may be done by modified Gram–Schmidt or by diagonalizing the Gram matrix of \\( (\cdot,\cdot)\_V \\)
@@ -242,6 +309,7 @@ For the water molecule, convergence is reached at \\( L\_{\max} \approx 6 \\), \
 \\( \langle \phi\_{I\alpha} \vert \beta^{K}\_{l\zeta m} \rangle \\) is the overlap formula of [Two-center integrals](two-center-overlap-kinetic.md)
 with the radial function of \\( \phi\_b \\) replaced by \\( V^{\mathrm{na}}\_K \bar R\_{K,l\zeta} \\) and the interatomic vector replaced by \\( \boldsymbol\tau\_{IK} \\) (the method of TN1).
 The spherical Bessel transform of \\( V^{\mathrm{na}}\_K \bar R\_{K,l\zeta} \\) is tabulated on the same grid as in Section 1.4.
+[Convention] The transform of the basis function is interpolated from the equally spaced table of that chapter (Section 1.5 (iv)); this choice is visible in `Una`.
 It is exactly 0 for \\( \lVert\boldsymbol\tau\_{IK}\rVert \ge r\_{c,I} + r\_{c,K} \\).
 
 ### 3.6 Three-center sum and smooth truncation [Convention]
@@ -306,6 +374,7 @@ The coefficient 8 is \\( (4\pi)^3/(2\pi)^3 \\) (including the \\( 4\pi \\) of th
 - \\( \tau = 0 \\) (\\( K = I \\), one-center): since \\( j\_L(0) = \delta\_{L0} \\),
   \\( \langle\phi\_a\vert V^{\mathrm{na}}\_I\vert\phi\_b\rangle = \delta\_{ll'}\delta\_{mm'}\int\_0^\infty dr\\, r^2 R\_a R\_b V^{\mathrm{na}}\_I \\).
   The direction \\( \hat{\boldsymbol\tau} \\) is undefined, so this case is treated specially.
+  [Convention] The existing implementation evaluates it by the same wavenumber sum as \\( K \neq I \\) (Section 1.5 (vi)).
 - In the real spherical harmonics basis, the result is made real by the same transformation as in Section 4 of [Two-center integrals](two-center-overlap-kinetic.md).
 - It is exactly 0 for \\( \tau \ge r\_{c,I} + r\_{c,K} \\).
 - [Convention] The existing implementation tabulates \\( \tilde P^{ab}\_L \\) on the same Gauss–Legendre wavenumber grid as \\( \tilde V^{\mathrm{na}}\_K \\), and performs the \\( k \\) integral on the same grid.
@@ -473,13 +542,11 @@ The effect of increasing \\( N\_{\mathrm{rad}} \\) from 2 to 6 is of order \\( 1
   Since the normalization of \\( \bar R \\) may differ between implementations, compare the combination \\( \beta\beta/c \\) (e.g. the radial kernel \\( \sum\_\zeta V\bar R\_\zeta(r)V\bar R\_\zeta(r')/c\_\zeta \\)).
 - Matrix elements: compare \\( V^{\mathrm{na}} \\) for same-atom blocks and different-atom blocks in the H₂O molecule (`H6.0-s1p1`, `O6.0-s1p1`, etc.) and Si crystal.
 - Energy: `Una` (both `scf.ProExpn.VNA` on and off).
-- Tolerances: \\( 10^{-8} \\) Hartree for \\( V^{\mathrm{na}}(r) \\), \\( 10^{-7} \\) Hartree for matrix elements, and \\( 10^{-6} \\) Hartree for `Una` as guidelines
-  (with the same \\( L\_{\max} \\), \\( N\_{\mathrm{rad}} \\), and the same wavenumber grid).
+- Tolerances: \\( 10^{-8} \\) Hartree for \\( V^{\mathrm{na}}(r) \\), \\( 10^{-7} \\) Hartree for matrix elements, and \\( 10^{-7} \\) Hartree for `Una` as guidelines
+  (with the same \\( L\_{\max} \\), \\( N\_{\mathrm{rad}} \\), and the choices of Section 1.5).
 
 ## [Open]
 
-- Details of the numerical integration of \\( V^{a}\_H \\) in Section 1.3 and the quadrature of the spherical Bessel transforms in Sections 1.4 and 3.5 (the existing implementation uses a dedicated quadrature for each).
-  We expect them to change results only within tolerance, but this is not settled until confirmed by comparison with fixtures.
 - Whether \\( \tilde P^{ab}\_L \\) of Section 4 is built for each combination of selected basis functions or for all radial functions of the PAO file (the result is the same; only efficiency is affected).
 - Whether, in calculations using orbital optimization (contraction), the condition for the contracted basis functions to lie in the expansion space (the number of primitive functions used in the contraction is at most \\( N\_{\mathrm{rad}} \\)) is always satisfied.
 - Treatment with noncollinear spin and spin-orbit coupling (since \\( V^{\mathrm{na}} \\) is spin-independent, we expect that the same term is simply added to the spin-diagonal components, but this is unconfirmed).

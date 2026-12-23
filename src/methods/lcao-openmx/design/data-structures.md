@@ -54,7 +54,12 @@ Each index space is a distinct newtype, so that an atom index cannot be passed w
 | `Spin` | Spin channel | `0..n_spin` (1 or 2) |
 | `KTask` | Pair `(KIndex, Spin)`; the unit of work of the eigenvalue stage | `0..n_k*n_spin` |
 
-The row-major grid order matches pencil-rs, which is used for the distributed FFT.
+pencil-rs, which is used for the distributed FFT, is column-major with extra (batch) axes last. No copy is needed:
+a row-major buffer of shape \\( (n\_{\mathrm{spin}}, N\_1, N\_2, N\_3) \\) is, element for element, a column-major buffer of shape
+\\( (N\_3, N\_2, N\_1, n\_{\mathrm{spin}}) \\). The spatial axes are therefore handed to pencil-rs in **reversed order**, spin as the extra axis.
+The three-dimensional transform is separable, so reversing the axes only relabels the wavenumbers.
+In this order the local pencil axis is \\( i\_3 \\) and the distributed axes are \\( i\_2, i\_1 \\); for a real-to-complex transform the halved axis is \\( i\_3 \\).
+The axis reversal is made in one place (the boundary to pencil-rs), and tests compare it with a direct sum on a grid with three different, partly odd, division numbers.
 
 ## 4. Replicated objects
 

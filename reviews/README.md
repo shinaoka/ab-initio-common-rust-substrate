@@ -15,3 +15,8 @@ are listed at the end of each record.
 The review dated 2026-11-10 (group R7) covered the new GPU chapters (`design/gpu-strategy.md`,
 `modules/gpu-mixed-precision.md`) and the related licensing rows, against the GPU version at commit 08d0521, including
 factual accuracy of all numbers and thresholds.
+
+The review of 2026-12-23 covered the quadrature and interpolation section of the neutral-atom chapter (Section 1.5) and the
+related sentences of the energy and two-center chapters, against the GPU version at commit 3871b1f, by an AI reviewer session
+separate from the writer. No leakage was found; its factual corrections were applied. Not verified by the review: the measured
+differences, and the step that samples the basis transform (checked only through the agreement with the fixtures).

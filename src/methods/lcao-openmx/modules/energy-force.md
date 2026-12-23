@@ -196,8 +196,11 @@ $$
 - The integral is done in cylindrical coordinates with the pair axis as \\( z \\). The support \\( [-r\_{c,I}, r\_{c,I}] \\) of \\( n^{a}\_I \\) is divided equally in the \\( z \\) direction
   (target spacing \\( \pi/\sqrt{9600} \approx 0.032 \\) bohr; the spacing is adjusted so that there is an odd number of points including both ends),
   the cylindrical radial direction \\( [0, r\_{c,I}] \\) uses 150-point Gauss–Legendre, and the azimuth is analytic, \\( 2\pi \\).
-  \\( n^{a}\_I \\) is the atomic density from the PAO file, and \\( V^{a}\_{H,J} \\) is the atomic Hartree potential from the pseudopotential file
-  (\\( Z\_J/r \\) outside the range), both interpolated in the radial direction.
+  \\( n^{a}\_I \\) is the renormalized atomic density of the PAO file, and \\( V^{a}\_{H,J} \\) is the atomic Hartree potential computed from \\( n^{a}\_J \\)
+  on the radial grid of the pseudopotential file, after the asymptotic correction (\\( Z\_J/r \\) outside that grid).
+  Both are interpolated in \\( \ln r \\). The normalization, quadrature and interpolation are those of [Neutral-atom potential](neutral-atom.md) Sections 1.2, 1.3 and 1.5;
+  with them, `UH0` agrees with the reference output to \\( 10^{-7} \\) Hartree (H₂, methane)
+  and \\( 3\times10^{-7} \\) Hartree (Ndia2).
 - \\( U\_{\mathrm{H0}} \\) takes, for each pair, the average of \\( J\_{IJ} \\) and \\( J\_{JI} \\), multiplies by \\( -\frac12 \\), and sums (symmetrization).
 - Pairs of distinct atoms (\\( J \ne I \\) or \\( \mathbf L \ne 0 \\)) are multiplied by a constant per species pair
 

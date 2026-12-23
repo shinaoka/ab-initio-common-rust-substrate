@@ -153,6 +153,8 @@ Below, \\( N\_K \\) denotes `1DFFT.NumGridK` and \\( N\_R \\) denotes `1DFFT.Num
 However, the upper limit \\( k\_{\max} \\) is determined from `1DFFT.EnergyCutoff` by the formula above, and the default of 3600 Ry is kept.
 `1DFFT.NumGridK` and `1DFFT.NumGridR` are accepted as input and interpreted as specifying the resolution of the integration.
 \\( \tilde R(k) \\) is tabulated only once per species and not recomputed per atom pair.
+This freedom holds for overlap and kinetic energy. The neutral-atom term uses the table of (a) at points that are not table points,
+and there the interpolation is visible at \\( 10^{-6} \\)–\\( 10^{-5} \\) Hartree: see [Neutral-atom potential](neutral-atom.md), Section 1.5.
 
 **Accuracy estimate**: for actual PAOs (the first s function of C6.0, H5.0, O6.0), comparing the s–s overlap on the default grid above with
 direct integration in real space gave differences of at most \\( 4\times 10^{-7} \\) for \\( 0 \le \tau \le 12 \\) bohr.
