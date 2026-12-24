@@ -55,7 +55,7 @@ and the long-range electrostatic interaction remains only in the Hartree term of
 - The density read in is scaled by a constant so that \\( 4\pi\int r^2 n^{a}\\, dr = Z\_I \\).
   Some distributed files have tables whose integral does not match \\( Z\_I \\) (example: about 4.5 for C6.0, with \\( Z = 4 \\)).
   Therefore the renormalization cannot be omitted.
-  The integral that fixes the constant is taken as the plain sum \\( 4\pi\,\Delta\sum\_i r\_i^3 n^{a}(r\_i) \\) over **all** points of the table
+  The integral that fixes the constant is taken as the plain sum \\( 4\pi\\,\Delta\sum\_i r\_i^3 n^{a}(r\_i) \\) over **all** points of the table
   (\\( \Delta \\) is the spacing in \\( \ln r \\)), with no reduced weight at the two ends and no cut at \\( r\_{c,I} \\).
 - \\( V^{\mathrm{loc}}\_I \\): the third column of the `<Pseudo.Potentials` block of the VPS file (Section 2.4 of [Nonlocal pseudopotential](nonlocal-pseudopotential.md)).
 - \\( r\_{c,I} \\): `radial.cutoff.pao` in the PAO file. Not the number in the basis name (e.g. `C6.0`).
