@@ -150,6 +150,7 @@ $$
 
 - \\( n\_{\mathrm{pcc}} = \sum\_{I,\mathbf L} n^{\mathrm{pcc}}\_I \\), where \\( n^{\mathrm{pcc}}\_I \\) is the partial core density in the pseudopotential (VPS) file.
   On the grid, as for the atomic density, it is placed only at grid points with \\( r \le r\_{c,I} \\).
+  How the table is interpolated matters at the \\( 10^{-7} \\) Hartree level; the rule is in Section 4.7.
 - `scf.partialCoreCorrection` must always be on; off is an error (for pseudopotentials without PCC, \\( n^{\mathrm{pcc}}\_I = 0 \\)).
 - In spin-polarized calculations, \\( +1 \\), \\( -1 \\), or \\( 0 \\) can be specified per species in the `<scf.pcc.opencore` block;
   for species with \\( +1 \\) (\\( -1 \\)), all of \\( n^{\mathrm{pcc}}\_I \\) is added to the up (down) spin instead of half to each (treatment of open-shell cores).
@@ -372,6 +373,16 @@ $$
   Since the support of each \\( \hat n\_I \\) lies within its \\( r\_{c,I} \\), \\( \sum\_I \hat n\_I = \hat n \\) makes the second term a partition of \\( \int\hat n\\,\varepsilon^{\mathrm{CA}}(\hat n) \\).
 - The integral is performed, centered at atom \\( I \\), with the product of a 150-point Gauss–Legendre rule on the radial interval \\( [0, r\_{c,I}] \\) and an angular Lebedev rule (`scf.Num.Leb.Grid`, default 590 points).
   \\( \hat n(\mathbf r) \\) is the sum of \\( \hat n\_J \\) over atoms \\( J \\) (including periodic images) within interatomic distance \\( r\_{c,I}+r\_{c,J} \\) of \\( I \\).
+- **Interpolation of the partial core density.** At the \\( 10^{-7} \\) Hartree level, `Uxc0` and `Uxc1` depend on how \\( n^{\mathrm{pcc}}\_I \\) is tabulated and interpolated. The following choices reproduce the reference.
+  1. On the real-space grid (the exchange-correlation sum of Section 4.4 and the subtracted sum above), \\( n^{\mathrm{pcc}}\_I \\) is interpolated from the VPS table
+     by the rule of [neutral atom](neutral-atom.md), Section 1.5 (i): a cubic Hermite interpolant in \\( x = \ln r \\), with the slopes and end rules given there.
+  2. In \\( E\_{\mathrm{xc}}^{(0)} \\), both in the weight \\( \hat n\_I \\) and inside \\( \varepsilon^{\mathrm{CA}}\_{xc} \\), \\( n^{\mathrm{pcc}}\_I \\) is not taken from the VPS table directly.
+     It is first evaluated by rule 1 at the points of the radial grid of the species' PAO file (the grid of \\( n^{(a)}\_I \\)), and the resulting table is interpolated by the same rule.
+     Equivalently, \\( \hat n\_I = n^{(a)}\_I + n^{\mathrm{pcc}}\_I \\) is held as one table on the PAO radial grid.
+
+  In both cases the density is cut at \\( r\_{c,I} \\). Without the table of rule 2, the error is about \\( 7\times10^{-7} \\) Hartree per carbon atom and \\( 2\times10^{-5} \\) for GaAs.
+  For the grid terms, interpolating in \\( r \\) instead of \\( \ln r \\) stays within \\( 10^{-7} \\) Hartree in the systems tested, so rule 1 is less firmly established there than rule 2.
+  [Open] The rule was inferred from unpolarized total energies. Spin-polarized systems, and the forces of Section 6 (which use derivatives of the same tables), have not been checked.
 - Since \\( \hat n \\) does not change during SCF, the potential (Hamiltonian) does not change. Only the energy and forces change.
 - When off, \\( E\_{\mathrm{xc}} = E\_{\mathrm{xc}}^{\mathrm{grid}} \\).
 

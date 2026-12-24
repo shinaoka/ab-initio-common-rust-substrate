@@ -178,8 +178,9 @@ $$
   \\( n^{a}\_I \\) is the atomic density of the PAO file renormalized to the valence charge; \\( n^{a} \\) is the unpolarized superposition, not scaled by the initial spin occupations.
 - The intent is to re-evaluate the exchange-correlation energy of the superposition of atomic densities with an accurate atom-centered quadrature rather than on the grid
   (reducing errors due to grid coarseness, in particular errors that vary with the position of atoms relative to the grid).
-- The atom-centred term uses \\( \hat n\_I = n^{a}\_I + n^{\mathrm{pcc}}\_I \\) both as the weight and inside \\( \epsilon^{\mathrm{CA}} \\), so it re-evaluates exactly the quantity
-  subtracted on the grid ([grid](grid-poisson-xc.md), §4.7). In the grid term, the spin-\\( \sigma \\) contribution subtracted is
+- The atom-centred term uses \\( \hat n\_I = n^{a}\_I + n^{\mathrm{pcc}}\_I \\) both as the weight and inside \\( \epsilon^{\mathrm{CA}} \\), so it re-evaluates the quantity
+  subtracted on the grid ([grid](grid-poisson-xc.md), §4.7), except that the partial core density is interpolated from a different table in the two terms
+  (the rule is in the same section). In the grid term, the spin-\\( \sigma \\) contribution subtracted is
   \\( (\tfrac12 n^{a} + n^{\mathrm{pcc}}\_\sigma)\\,\epsilon^{\mathrm{CA}}(n^{a} + n^{\mathrm{pcc}}) \\); summed over the two spins (equivalently, twice the per-spin value in the non-polarized case) it is
   \\( (n^{a} + n^{\mathrm{pcc}})\\,\epsilon^{\mathrm{CA}}(n^{a} + n^{\mathrm{pcc}}) \\) for both non-polarized and collinear calculations, including open-core PCC.
 
