@@ -178,7 +178,7 @@ A file without the `<project.energies` block is read as old format. DFT\_DATA19 
 
 ### 2.7 Interpolation and out-of-range values
 
-- The interpolation scheme is in principle free (as in the [PAO basis](pao-basis.md), bitwise agreement is not required).
+- Except for the partial-core-correction density (below), the interpolation scheme is in principle free (as in the [PAO basis](pao-basis.md), bitwise agreement is not required).
 - Projectors are 0 outside the maximum grid radius. Inside the minimum grid radius, \\( l = 0 \\) projectors are extrapolated
   from the first interval, and \\( l \ge 1 \\) projectors are 0.
   The minimum radius is about \\( e^{-7.5} \approx 5.5\times 10^{-4} \\) bohr, so the effect on results is negligible.
@@ -187,6 +187,7 @@ A file without the `<project.energies` block is read as old format. DFT\_DATA19 
 - [Convention] The partial-core-correction density is continued inside the minimum radius by an even quadratic \\( a r^2 + b \\) and keeps
   its last tabulated value beyond the maximum radius. The latter never matters, because the PCC density is only evaluated for
   \\( r \le r\_c \\) and the VPS grid extends to about 16 bohr.
+  Its interpolation is not free at the \\( 10^{-7} \\) Hartree level: see [grid, Poisson and exchange-correlation](grid-poisson-xc.md), Section 4.7.
 
 ## 3. Assembly of matrix elements
 
