@@ -190,8 +190,13 @@ Outside the range of the table, values are treated as follows.
 
 - Since \\( R\_l(r) \propto r^l \\) near the origin, this is a physically natural treatment. Since \\( r\_{\min} \\) is below \\( 10^{-3} \\) bohr,
   the effect of the inner treatment on integrals is negligible.
-- For \\( r\_c < r \le r\_{\mathrm{last}} \\), the table values are 0, so the interpolated values are also nearly 0.
-  [Design] The reimplementation may return exactly 0 for \\( r \ge r\_c \\).
+- For \\( r\_c < r \le r\_{\mathrm{last}} \\), the table values are 0. The interpolated values are still not exactly 0 there: when \\( r\_c \\) lies
+  between two grid points, the interpolant goes from the last nonzero table value to 0 at the next grid point.
+- [Convention] **Do not cut the interpolant at \\( r\_c \\)** in the two-center integrals (the transform of the radial functions to wavenumbers).
+  Interpolate the table up to \\( r\_{\mathrm{last}} \\). Returning 0 for \\( r \ge r\_c \\) is not a free choice at the \\( 10^{-7} \\) Hartree level: for GaAs (`Ga7.0`) it changes
+  the overlap matrix by up to \\( 4.7\times 10^{-5} \\), and `Ukin`, `Una` and `Unl` by \\( -8.6\times 10^{-6} \\), \\( 1.5\times 10^{-5} \\) and \\( -7.4\times 10^{-6} \\) Hartree.
+  Without the cut the overlap matrix agrees with the reference to about \\( 10^{-10} \\).
+  On the real-space grid, only the points with \\( r \le r\_c \\) belong to an atom, so the question does not arise there.
 - [Convention] When orbitals are evaluated on the real-space grid, the existing implementation instead continues the table inside
   \\( r\_{\min} \\) with a low-order polynomial. [Design] The volume involved is negligible, so either treatment is acceptable;
   the table above is the reference behaviour for tests.
