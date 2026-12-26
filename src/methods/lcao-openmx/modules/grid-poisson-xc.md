@@ -331,6 +331,23 @@ The second term of the potential, \\( \nabla\cdot(\partial e\_{\mathrm{xc}}/\par
 \\( \partial e\_{\mathrm{xc}}/\partial\nabla\tilde n\_\sigma \\) obtained at each grid point.
 Hence the potential depends on values up to ±2 points from the center in each direction.
 
+**The potential is the exact derivative of the discretized energy** [Public] (derived, checked).
+Write the fit as \\( (D\_a f)(\mathbf r) = \sum\_{\mathbf d} w\_a(\mathbf d)\\, f(\mathbf r + \mathbf d) \\), \\( a = x, y, z \\), with \\( \mathbf d \\) running over the 27 displacements.
+
+- Both the set of displacements and the set of 27 monomials (each up to a sign) are invariant under \\( \mathbf d \to -\mathbf d \\). The interpolant of a function even in \\( \mathbf d \\) is therefore even and has no first-order coefficients,
+  which gives \\( w\_a(-\mathbf d) = -w\_a(\mathbf d) \\), also on a skewed grid.
+- On a periodic grid, \\( D\_a^{\mathsf T} \\) has the weights \\( w\_a(-\mathbf d) \\), so \\( D\_a^{\mathsf T} = -D\_a \\). For \\( E = \Delta V\sum\_p e\_{\mathrm{xc}}(\tilde n\_p, (D\tilde n)\_p) \\),
+
+$$
+\frac{1}{\Delta V}\frac{\partial E}{\partial\tilde n\_{\sigma,p}}
+{}= \frac{\partial e\_{\mathrm{xc}}}{\partial\tilde n\_\sigma}\Big\rvert\_p + \sum\_a \left(D\_a^{\mathsf T}\frac{\partial e\_{\mathrm{xc}}}{\partial(\partial\_a\tilde n\_\sigma)}\right)\_p
+{}= \frac{\partial e\_{\mathrm{xc}}}{\partial\tilde n\_\sigma}\Big\rvert\_p - \sum\_a \left(D\_a\frac{\partial e\_{\mathrm{xc}}}{\partial(\partial\_a\tilde n\_\sigma)}\right)\_p ,
+$$
+
+  which is the potential described above. No separate transpose is needed, and forces need no additional GGA term.
+- Exceptions: points where the functional itself is modified without changing the potential to match, that is, where a density or gradient floor of Section 4.3 or the clamp of \\( \zeta \\) acts.
+- This covers collinear spin. The noncollinear case (Section 4.6) is not covered, because the local spin frame varies between grid points.
+
 [Design] FFT-based gradients are also possible, but for comparison with the existing implementation, the 27-point method above is the default.
 
 ### 4.6 Noncollinear XC [Public] [Convention]
@@ -463,6 +480,8 @@ Details are deferred to technical note 23 and [Total energy and forces](energy-f
 | Analytic | Spherical Coulomb cutoff: cube of edge 24 bohr, 96³ points, unit-charge Gaussian \\( (\alpha/\pi)^{3/2}e^{-\alpha r^2} \\) (\\( \alpha = 1.5 \\)); \\( \delta V\_H = \mathrm{erf}(\sqrt\alpha r)/r \\) for \\( r < L/2 - 4 \\) from the center, self-energy \\( \sqrt{\alpha/(2\pi)} \\) | \\( 10^{-8} \\) |
 | Analytic | Solving the same Gaussian without cutoff (Section 3.1, mean subtracted) gives a self-energy of 0.4296 (isolated value 0.4886): confirms the size of the periodic-image effect | \\( 10^{-4} \\) |
 | Analytic | 27-point gradient: exact for gradients of polynomials of total degree at most 2 on a distorted grid; matches central differences on an orthogonal grid | \\( 10^{-10} \\) |
+| Analytic | 27-point gradient: \\( w\_a(-\mathbf d) = -w\_a(\mathbf d) \\) on a skewed grid | \\( 10^{-12} \\) |
+| Finite difference | GGA-PBE, spin-polarized, periodic skewed grid: directional derivative of the grid energy vs. \\( \Delta V\sum v\_{\mathrm{xc}}\\,\delta n \\) with the potential of Section 4.5 | relative \\( 10^{-7} \\) |
 | Analytic | XC: compare \\( \varepsilon\_{xc} \\) and \\( v\_{xc} \\) with the reference values below (libxc 7.1.2, unpolarized, Hartree) | relative \\( 10^{-6} \\) |
 | Analytic | Noncollinear: the formula for the 12 component of \\( \underline V\_{\mathrm{xc}} \\), \\( \mathrm{Tr}(\underline V\delta\underline n) = \sum v\_\sigma\delta n'\_\sigma \\) | \\( 10^{-12} \\) |
 | Invariant | Charge: \\( \Delta V\sum\_{\mathbf n} n \\) converges to the number of electrons as \\( E \\) is raised. \\( \Delta V\sum\delta n \\) is close to the system charge with reversed sign | about \\( 10^{-4} \\) at 200 Ry (to be decided) |

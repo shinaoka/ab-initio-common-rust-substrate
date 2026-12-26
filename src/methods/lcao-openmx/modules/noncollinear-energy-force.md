@@ -527,7 +527,7 @@ The following are written out from the existing implementation and compared.
 - Whether the force of `Uzo` includes the dependence of the orbital moment through \\( S \\) (the dual-type product) (to be reconciled with the treatment in Sec. 11 of [DFT+U, constrained DFT and magnetic features](dftu-magnetism.md)).
 - Whether to make the existing implementation's behavior of using global-frame components the reimplementation default for partial-core-correction forces of open-core species (Sec. 3.4).
 - How large an apparent moment the row-only definition of the Mulliken spin moment (Sec. 6.1) actually produces in low-symmetry systems with spin-orbit coupling (verification on real systems).
-- Whether the GGA \\( \underline V\_{\mathrm{xc}} \\) is a discretely exact derivative (shared with [Total energy and forces](energy-force.md)), and
+- Whether the GGA \\( \underline V\_{\mathrm{xc}} \\) is a discretely exact derivative (resolved only for the collinear case, [grid](grid-poisson-xc.md), §4.5; here the local spin frame varies between grid points), and
   the treatment of the kink of \\( n'\_\sigma \\) at points with \\( \lVert\mathbf m\rVert\to 0 \\).
 - How to allocate the GGA per-spin energy density in splitting `Uxc0` and `Uxc1` (shared with the collinear chapter).
 - Reproducibility of the random numbers added to angles (confirming, when generating fixtures, that their effect is sufficiently smaller than the tolerances).

@@ -357,7 +357,8 @@ $$
 
 For GGA, unless \\( v\_{\mathrm{xc}} \\) is the partial derivative with respect to \\( n\_p \\) of the discretized energy \\( \Delta V\sum\_p f(n\_p, \nabla\_h n\_p) \\) (\\( \nabla\_h \\) is the finite-difference gradient described in the stress section below)
 (including the transpose of the finite-difference gradient), expression 1 above does not agree with finite differences.
-Whether \\( v\_{\mathrm{xc}} \\) of the existing implementation is discretely exact in this sense is [Open].
+The potential of [grid](grid-poisson-xc.md), §4.5, which applies the same 27-point fit to the density and to \\( \partial e\_{\mathrm{xc}}/\partial\nabla\tilde n\_\sigma \\), is this partial derivative
+(derivation and exceptions in the same section), so in the collinear case expressions 1 and 3 need no additional GGA term.
 
 ### Derivatives of screened interatomic terms [Convention]
 
@@ -517,6 +518,6 @@ the tolerances will be re-determined once the grid rules of the [grid](grid-pois
 
 - Resolved: energy components and forces for noncollinear spin and spin-orbit coupling are treated in [noncollinear](noncollinear-energy-force.md); `Uhub`, `Ucs`, `Uzs`, `Uzo` in [DFT+U](dftu-magnetism.md); and `Uch` in [ESM, core levels](esm-field-corehole.md).
 - Forces of the partial core correction for pseudopotentials with "open core" treatment (where \\( v\_{\mathrm{xc}} \\) of only one spin may be used). For the noncollinear case, Sec. 3.4 of [noncollinear](noncollinear-energy-force.md).
-- Whether the GGA \\( v\_{\mathrm{xc}} \\) is a discretely exact derivative including the transpose of the finite-difference gradient.
+- Resolved: for collinear GGA, \\( v\_{\mathrm{xc}} \\) is the exact derivative of the discretized energy, including the transpose of the finite-difference gradient ([grid](grid-poisson-xc.md), §4.5).
 - Derivatives of matrix elements for neutral-atom combinations that do not use the projector expansion.
 - Format of stress and the lattice-vector gradient in the output file.

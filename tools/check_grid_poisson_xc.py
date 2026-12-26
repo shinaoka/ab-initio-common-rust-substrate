@@ -5,6 +5,7 @@
 #      with the spherical Coulomb cutoff (isolated)
 #   3. 27-point quadratic-fit gradient on a skewed grid
 #   4. LDA (PZ81, PW92 + Slater) and PBE written from the papers vs libxc
+#      and the GGA potential as the exact derivative of the discretized energy
 #   5. non-collinear local frame: V = V0 + dV m_hat.sigma
 # Run: uv run --with numpy --with scipy --with pyscf python tools/check_grid_poisson_xc.py
 
@@ -224,6 +225,28 @@ def pbe(nu, nd, gu, gd):   # gu, gd: gradient vectors (3, ...) ; returns exc per
     A = beta / gam / (np.exp(-ecu / (gam * phi ** 3)) - 1)
     H = gam * phi ** 3 * np.log(1 + beta / gam * t * t * (1 + A * t * t) / (1 + A * t * t + A * A * t ** 4))
     return ex + ecu + H
+
+# GGA potential = exact derivative of the discretized energy (Section 4.5)
+check("27-point fit: w(-d) = -w(d) (skewed grid)", np.max(np.abs(W + W[:, ::-1])), 1e-12)
+def fit_grad(f):           # 27-point gradient of a periodic field, shape (3, N, N, N)
+    return sum(W[:, m].reshape(3, 1, 1, 1) * np.roll(f, (-i, -j, -k), (0, 1, 2)) for m, (i, j, k) in enumerate(disp))
+def e_vol(nn, gg):         # energy per volume; nn: (2, ...), gg: (2, 3, ...)
+    return (nn[0] + nn[1]) * pbe(nn[0], nn[1], gg[0], gg[1])
+def e_grid(nn):
+    return np.sum(e_vol(nn, np.array([fit_grad(nn[0]), fit_grad(nn[1])])))
+nn = np.array([0.20, 0.12]).reshape(2, 1, 1, 1) * (1 + 0.3 * rng.random((2, 7, 7, 7)))
+gg = np.array([fit_grad(nn[0]), fit_grad(nn[1])])
+vv = np.zeros_like(nn)
+hs = 1e-5
+for s in range(2):
+    dn = np.zeros_like(nn); dn[s] = hs
+    vv[s] = (e_vol(nn + dn, gg) - e_vol(nn - dn, gg)) / (2 * hs)
+    for a in range(3):
+        dg = np.zeros_like(gg); dg[s, a] = hs
+        vv[s] -= fit_grad((e_vol(nn, gg + dg) - e_vol(nn, gg - dg)) / (2 * hs))[a]
+dn = rng.normal(size=nn.shape)
+fd = (e_grid(nn + hs * dn) - e_grid(nn - hs * dn)) / (2 * hs)
+check("PBE grid potential = derivative of the discretized energy (relative)", abs(np.sum(vv * dn) - fd) / abs(fd), 1e-7)
 
 try:
     from pyscf.dft import libxc
