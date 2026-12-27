@@ -25,13 +25,9 @@ The atomic functions are the transforms without the phase, not divided by the ce
 | Ewald force | yes | no |
 
 - The on-site energies need no term of their own; they act through D.
-- With collinear spin the first and the last term are sums over \\( \sigma \\) with \\( V\_Q^\sigma,\hat n^\sigma,D^\sigma \\). The core sees the mean \\( (V\_{xc}^\uparrow+V\_{xc}^\downarrow)/2 \\). Using the mean potential for the
-  augmentation charge loses a magnetic force.
-- With incomplete self-consistency add the first-order correction \\( -\int(V\_{out}-V\_{in})\\,\partial n^{at}\_a/\partial\mathbf R\_a \\), with the
-  superposed atomic density.
-- Symmetrize, then remove the net force and report its size. It measures the XC grid error.
-
-The script checks the formula against finite differences for both conventions, with a toy local functional and without the Ewald term.
+- With collinear spin the projector term is a sum over \\( \sigma \\) with \\( D^\sigma \\). In the augmented form the augmentation term is also a sum over \\( \sigma \\) with \\( V\_{eff}^\sigma,\hat n^\sigma \\); using the
+  mean potential there loses a magnetic force. In the separate form the **total** compensation charge, with its fixed monopole, is contracted once with \\( V\_H \\).
+- The smooth core sees the XC potential averaged over spin, \\( (V\_{xc}^\uparrow+V\_{xc}^\downarrow)/2 \\), and in the separate form also \\( V\_H+\bar v \\), as in the table.
 
 ## Stress
 
@@ -49,7 +45,7 @@ The script checks the formula against finite differences for both conventions, w
 \\( \Delta E\_a \\) depends on the strain only through \\( \rho\_{ij} \\), so it adds nothing beyond D. [Open]: the explicit formulas are to be written with a
 numerical check like the one for forces.
 
-The stress belongs to a fixed set of plane waves. For cell relaxation the basis set is kept during the run, and a final SCF with a new basis gives the
+The stress belongs to a fixed set of plane waves. At an external pressure p the cell minimizes \\( F+p\Omega \\), i.e. it drives \\( \sigma\_{\alpha\beta}+p\\,\delta\_{\alpha\beta} \\) to zero (positive σ: tension). For cell relaxation the basis set is kept during the run, and a final SCF with a new basis gives the
 remaining cutoff error.
 
 ## Tests

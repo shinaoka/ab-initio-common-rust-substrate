@@ -11,6 +11,9 @@ plane waves and PAW need.
 3. Disentanglement and localization: M, A, ε → U.
 4. Hamiltonian in the Wannier basis, interpolated bands, centers and spreads, files.
 
+With collinear spin all steps are done for each spin alone: own M, A, ε, windows, number of bands and files. Overlaps between the spins are zero and are never
+computed from the spatial parts.
+
 ## Overlaps with PAW [Public]
 
 The all-electron Bloch functions are needed, not the smooth ones. With \\( \mathbf k'=\mathbf k+\mathbf b \\):

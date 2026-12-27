@@ -50,11 +50,12 @@ The potentials and the derivative of \\( \Delta E\_a \\) are those used in H, i.
 
 | Estimator | n and \\( \rho\_{ij} \\) in the subtraction | n and \\( \rho\_{ij} \\) in the energies | Error |
 |---|---|---|---|
-| Direct functional of the output states | output | output | second order, from above for the exact minimum |
+| Direct functional of the output states | output | output | second order |
 | Harris type | input | input | second order |
 | Mixed choice | output | input (or reverse) | **first order: wrong** |
 
-Report the direct functional; the difference of the two consistent estimators is a measure of the remaining error. With spin, the sums run over \\( \sigma \\) with \\( V^\sigma \\) and \\( \rho^\sigma \\).
+Report the direct functional; the difference of the two consistent estimators is a diagnostic of the remaining error, not a stopping criterion (see Mixing).
+The direct functional is an upper bound of the converged energy only for occupations that are variational and admissible (fixed, Fermi–Dirac); with Methfessel–Paxton smearing its sign means nothing. With spin, the sums run over \\( \sigma \\) with \\( V^\sigma \\) and \\( \rho^\sigma \\).
 Test both away from self-consistency; at convergence even the wrong combination agrees.
 
 ## Mixing
@@ -65,7 +66,9 @@ The mixed vector is \\( (n\_{\mathbf G},\ m\_{\mathbf G},\ \rho^a\_{ij}) \\). SI
 - Anderson/Pulay mixing with a history of 8, solved by a stable least-squares method. SIRIUS default: Anderson, β = 0.7.
 - Metric: Hartree-like \\( 4\pi/G^2 \\) for the charge, constant for the magnetization, and a weight for \\( \rho\_{ij} \\). [Open]: value of that weight.
 - Kerker preconditioning for metals, off for insulators.
-- Convergence is judged by the estimated energy error, comparable to QE's `conv_thr`.
+- Convergence is judged by the residual \\( \delta=\text{out}-\text{in} \\) in a **positive** norm: \\( 4\pi/G^2 \\) without \\( \mathbf G=0 \\) for the charge, a constant weight for the magnetization **including** its
+  \\( \mathbf G=0 \\) component, and a positive weight for each spin of \\( \rho^a\_{ij} \\). In Hartree units this is comparable to QE's `conv_thr`. The difference of two energy estimators can vanish
+  while the magnetization still changes, because its charge and spin parts have opposite signs.
 
 ## Loop
 
@@ -84,5 +87,6 @@ Non-self-consistent runs (bands, dense meshes for Wannier functions) use the sam
 
 - Davidson against dense diagonalization: random Hermitian pencils, clustered and degenerate eigenvalues, exact eigenvectors duplicated in the start block.
 - Energy from the band sum equals the direct sum at convergence.
+- An iteration with a small difference of the energy estimators and a large residual of the magnetization is not accepted as converged.
 - The converged energy does not depend on mixing, start vectors or a single-precision start.
 - Si, Al, Fe (magnetic), MgO: energies against QE.
