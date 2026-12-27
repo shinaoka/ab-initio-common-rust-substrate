@@ -549,7 +549,7 @@ In a `GGA-PBE` run the PZ81 energy enters only through the atomic-density correc
 The numbers below are observed from output, not proven from a source ([#15](https://github.com/shinaoka/ab-initio-common-rust-substrate/issues/15) for the strain, [#13](https://github.com/shinaoka/ab-initio-common-rust-substrate/issues/13) for the displacement).
 
 **Graphite4 under strain.** Only points of the atom-centered quadrature cross; no point of the real-space grid does in the 27 cells checked.
-The jumps have a mean slope of about -1.5e-4 Hartree per unit strain, which enters "stress minus slope" with a plus sign. They are in the energies of both programs: \\( U(h) - U(0) \\) agrees within 6.0e-9 Hartree in all 40 strained cells.
+The jumps have a mean slope of about -1.5e-4 Hartree per unit strain, which enters "stress minus slope" with a plus sign. They are in the energies of both programs: \\( U(h) - U(0) \\) agrees within 6.0e-9 Hartree in all 40 strained cells. That the origin is the same in the reference is inferred from this agreement, not seen directly.
 The table gives the stress at zero strain minus the slope of the energy over \\( [-h, h] \\), with the curvature removed, in Hartree per cell:
 
 | Component | \\( h \\) | Reimplementation | Reimplementation, jumps removed | Reference | Reference, jumps removed |
