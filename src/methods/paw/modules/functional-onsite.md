@@ -1,0 +1,135 @@
+# Energy functional and on-site terms
+
+The equations are the standard ones of Blöchl (PRB **50**, 17953) and Kresse–Joubert (PRB **59**, 1758) [Public].
+Norm-conserving and ultrasoft pseudopotentials are the cases with parts missing.
+Checked by `tools/check_paw_design.py`.
+
+## Notation
+
+\\( \tilde\psi\_n \\): smooth wavefunctions, \\( f\_n \\): occupations including k weights. \\( \tilde p^a\_i \\): projector i of atom a, with
+radial channel, l and m. Quantities per atom:
+
+$$
+P^a\_{in} = \langle\tilde p^a\_i|\tilde\psi\_n\rangle,\qquad
+\rho^a\_{ij} = \sum\_n f\_n\\, P^{a\*}\_{in}P^a\_{jn} .
+$$
+
+With real harmonics and collinear spin only the real symmetric part of \\( \rho\_{ij} \\) enters.
+\\( G\_{ijL} \\) are real Gaunt coefficients; \\( L \\) stands for \\( (l,m) \\).
+
+## Two conventions
+
+Files differ in how the compensation charge \\( \hat n \\) enters. This is a property of the dataset, not an option of the user.
+
+| | Augmented | Separate |
+|---|---|---|
+| Used by | UPF (ultrasoft, PAW), Kresse–Joubert potentials | PAW-XML with zero potential |
+| \\( \hat n \\) in Hartree | yes | yes |
+| \\( \hat n \\) in XC and in the local potential | yes | no |
+| Core and nucleus | in \\( V\_{loc} \\) and \\( D^{ion} \\); ion–ion by Ewald sum | in the compensated density; no Ewald sum |
+| Augmentation functions | \\( Q^{l}\_{ij}(r) \\) for each pair | \\( \Delta\_{ijL}\\, g\_l(r) \\) |
+
+### Augmented form
+
+$$
+n(\mathbf r) = \sum\_n f\_n|\tilde\psi\_n|^2 + \sum\_{a,ij}\rho^a\_{ij}Q^a\_{ij}(\mathbf r-\mathbf R\_a),\qquad
+Q\_{ij}(\mathbf r) = \sum\_L G\_{ijL}\\,Q^{l}\_{ij}(r)\\,Y\_L(\hat{\mathbf r})
+$$
+
+$$
+E = \sum\_n f\_n\langle\tilde\psi\_n|{-\tfrac12\nabla^2}|\tilde\psi\_n\rangle + E\_H[n] + \int V\_{loc}\\,n + E\_{xc}[n+\tilde n\_c]
+ {}+ \sum\_{a,ij}\rho^a\_{ij}D^{ion,a}\_{ij} + E\_{Ewald} + \sum\_a\Delta E\_a
+$$
+
+$$
+\Delta E\_a = \Big(E\_H[n^1]+E\_{xc}[n^1+n\_c]\Big) - \Big(E\_H[\tilde n^1+\hat n^1]+E\_{xc}[\tilde n^1+\hat n^1+\tilde n\_c]\Big)
+$$
+
+with \\( n^1=\sum\rho\_{ij}\phi\_i\phi\_j \\), \\( \tilde n^1=\sum\rho\_{ij}\tilde\phi\_i\tilde\phi\_j \\), \\( \hat n^1=\sum\rho\_{ij}Q\_{ij} \\) (valence only), integrated
+up to the cutoff radius. For ultrasoft data \\( \Delta E\_a=0 \\); for norm-conserving data also \\( Q=0 \\).
+
+### Separate form
+
+$$
+\tilde n = \sum\_n f\_n|\tilde\psi\_n|^2+\sum\_a\tilde n^a\_c,\qquad
+\tilde\rho = \tilde n+\sum\_{aL}Q^a\_L\\,g\_l Y\_L,\qquad
+Q^a\_L=\sum\_{ij}\Delta^a\_{ijL}\rho^a\_{ij}+\Delta^a\delta\_{L0}
+$$
+
+$$
+\Delta\_{ijL}=G\_{ijL}\int r^{l}\left(\phi\_i\phi\_j-\tilde\phi\_i\tilde\phi\_j\right)r^2dr,\qquad
+\Delta = -Z\\,Y\_{00}+Y\_{00}\int (n\_c-\tilde n\_c)\\,r^2dr\cdot 4\pi
+$$
+
+(\\( n\_c \\) here is the true core density, and \\( \int g\_l\\, r^{l+2}dr=1 \\)). The total \\( \tilde\rho \\) is neutral, and
+
+$$
+E = \sum\_n f\_n\langle\tilde\psi\_n|{-\tfrac12\nabla^2}|\tilde\psi\_n\rangle + E\_H[\tilde\rho] + \int\bar v\\,\tilde n + E\_{xc}[\tilde n]+\sum\_a\Delta E\_a .
+$$
+
+\\( \Delta E\_a \\) is the same expression with the all-electron quantities (kinetic, Coulomb with nucleus and core, XC) minus the
+one-center expansion of the smooth ones.
+
+## H and S
+
+For both conventions
+
+$$
+\tilde H = -\tfrac12\nabla^2+V\_{eff}(\mathbf r)+\sum\_{a,ij}|\tilde p^a\_i\rangle D^a\_{ij}\langle\tilde p^a\_j|,\qquad
+\tilde S = 1+\sum\_{a,ij}|\tilde p^a\_i\rangle q^a\_{ij}\langle\tilde p^a\_j|,\qquad \tilde H\tilde\psi\_n=\varepsilon\_n\tilde S\tilde\psi\_n
+$$
+
+$$
+D^a\_{ij} = \int V\_Q(\mathbf r)\\,Q^a\_{ij}(\mathbf r-\mathbf R\_a)\\,d\mathbf r + D^{0,a}\_{ij} + \frac{\partial\Delta E^{(2)}\_a}{\partial\rho^a\_{ij}}
+$$
+
+| | Augmented | Separate |
+|---|---|---|
+| \\( V\_{eff} \\) | \\( V\_{loc}+V\_H[n]+V\_{xc}[n+\tilde n\_c] \\) | \\( \bar v+V\_H[\tilde\rho]+V\_{xc}[\tilde n] \\) |
+| \\( V\_Q \\) | \\( V\_{eff} \\) | \\( V\_H[\tilde\rho] \\) |
+| \\( D^0\_{ij} \\) | \\( D^{ion}\_{ij} \\) | \\( B\_{ij} \\) below, including \\( \Delta T\_{ij} \\) and \\( -\int\bar v\tilde\phi\_i\tilde\phi\_j \\) |
+
+\\( \Delta E^{(2)} \\) is the part of \\( \Delta E \\) beyond linear order. Using \\( V\_{eff} \\) where \\( V\_Q=V\_H \\) is needed, or the reverse, gives a
+Hamiltonian that is not the derivative of the energy. Test it with finite differences for each convention.
+
+## On-site evaluation [Design]
+
+SIRIUS builds \\( n^1 \\) and \\( \tilde n^1 \\) on the radial mesh and solves the radial Poisson equation for each atom in each step. The Coulomb part is
+quadratic in \\( \rho\_{ij} \\), so compute its coefficients once per species:
+
+$$
+\Delta E^{Coul} = A+\sum\_{ij}B\_{ij}\rho\_{ij}+\sum\_{ijkl}\rho\_{ij}C\_{ijkl}\rho\_{kl},\qquad
+\frac{\partial\Delta E^{Coul}}{\partial\rho\_{ij}} = B\_{ij}+2\sum\_{kl}C\_{ijkl}\rho\_{kl}
+$$
+
+$$
+C\_{ijkl}=\frac12\sum\_L\frac{4\pi}{2l+1}G\_{ijL}G\_{klL}\Big[R^l(\phi\_i\phi\_j,\phi\_k\phi\_l)-R^l(\tilde\phi\_i\tilde\phi\_j+Q^l\_{ij},\ \tilde\phi\_k\tilde\phi\_l+Q^l\_{kl})\Big]
+$$
+
+$$
+R^l(f,g)=\iint\frac{r\_<^{l}}{r\_>^{l+1}}f(r)g(r')\\,r^2r'^2\\,dr\\,dr'
+$$
+
+- With packed pairs (off-diagonal pairs counted twice) C is a symmetric matrix. For 18 projectors it is 171 × 171, shared by all atoms of the
+  species, so the Coulomb part for all atoms is one GEMM.
+- In the augmented form \\( A=0 \\) and \\( B=0 \\), because core and nucleus are in \\( D^{ion} \\).
+- For magnetic systems the Coulomb part uses the total \\( \rho\_{ij} \\) only.
+
+XC is not polynomial. Evaluate \\( n\_L(r) \\), sum over L at the points of a Lebedev grid, call the functional on all points of all atoms
+of a species at once, and project the potential back:
+
+$$
+\frac{\partial E\_{xc}}{\partial\rho\_{ij}}=\sum\_L G\_{ijL}\int r^2dr\Big[\phi\_i\phi\_j\\,v^{AE}\_L(r)-(\tilde\phi\_i\tilde\phi\_j+\hat Q^l\_{ij})\\,v^{PS}\_L(r)\Big],
+\qquad v\_L(r)=\sum\_\Omega w\_\Omega Y\_L(\Omega)v(r,\Omega)
+$$
+
+(\\( \hat Q=Q \\) in the augmented form and 0 in the separate form). For GGA the gradient has a radial and an angular part; derive the potential from
+the discrete energy sum, so that energy and D agree to rounding and not only to grid error.
+
+## Tests
+
+- Finite differences: \\( \partial E/\partial\rho\_{ij} \\) for Coulomb and XC, every functional, both conventions, spin-polarized.
+- \\( \tilde H\tilde\psi \\) is the derivative of the full energy (done for synthetic data in the script).
+- For \\( \rho\_{ij} \\) of the reference atom, the on-site energies agree with those of the generator, where the file has them.
+- Rotation of the density matrix leaves \\( \Delta E \\) unchanged (up to the angular grid for XC).
+- D and on-site energies against SIRIUS for one Si, one O and one transition-metal dataset.

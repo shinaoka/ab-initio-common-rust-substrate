@@ -52,6 +52,15 @@
 # PAW family
 
 - [Overview](methods/paw/README.md)
+- [Module structure](methods/paw/design/architecture.md)
+- [Performance](methods/paw/design/performance.md)
+- [QE compatibility](methods/paw/design/qe-compatibility.md)
+- [Datasets: UPF, PAW-XML, psp8](methods/paw/modules/datasets.md)
+- [Energy functional and on-site terms](methods/paw/modules/functional-onsite.md)
+- [Hamiltonian and density](methods/paw/modules/hamiltonian-density.md)
+- [Eigensolver and SCF](methods/paw/modules/eigensolver-scf.md)
+- [Forces and stress](methods/paw/modules/forces-stress.md)
+- [Wannier functions](methods/paw/modules/wannier.md)
 
 # FLAPW family
 

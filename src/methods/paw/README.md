@@ -1,39 +1,48 @@
-# PAW family (plane waves) [Open]
+# PAW family (plane waves)
 
-Scoping only; no specification chapters yet.
+Implementation notes for a plane-wave PAW code in Rust: SCF, forces, stress, bands and
+maximally localized Wannier functions, on CPUs and GPUs. The code also covers ultrasoft and
+norm-conserving pseudopotentials, which are special cases of the same equations.
 
-## Purpose
+## Goals
 
-A GPU-native plane-wave PAW implementation under MIT/Apache-2.0. The main demand is high-throughput,
-accurate total energies, forces and stress, e.g. training data for machine-learned interatomic potentials,
-a role currently dominated by proprietary codes.
+- **Speed first.** The code must not be slower than SIRIUS on the same hardware and input.
+  The rules and the gates are in [Performance](design/performance.md).
+- **QE compatible.** UPF datasets (pslibrary and others), a subset of `pw.x` input, and numbers that
+  agree with Quantum ESPRESSO; see [QE compatibility](design/qe-compatibility.md).
+- **Usable in parts.** Dataset readers, the on-site terms and the Wannier solver are libraries of their own.
+- MIT/Apache-2.0 for new code. Crates that contain code ported from SIRIUS also carry BSD-3-Clause.
 
-## Why it fits the verification experiment
+The main demand is high-throughput total energies, forces and stress, e.g. training data for
+machine-learned interatomic potentials.
 
-- External all-electron references exist that are independent of any single code
-  (ACWF verification data, WIEN2k/FLEUR), so tests can check physical correctness, not only agreement with one code.
-- With shared PAW datasets, components (projectors, compensation charges, on-site terms) can be compared one by one
-  with other codes.
+## Chapters
 
-## Components specific to this family
+| Chapter | Content | Status |
+|---|---|---|
+| [Module structure](design/architecture.md) | Why SIRIUS is ported by function and not by module; crates; interfaces | First draft |
+| [Performance](design/performance.md) | Layouts, distribution, FFT, GPU, gates | First draft |
+| [QE compatibility](design/qe-compatibility.md) | What is compatible, and how it is tested without reading QE | First draft |
+| [Datasets](modules/datasets.md) | UPF, PAW-XML, psp8; one internal form | First draft; UPF checked on one pslibrary file |
+| [Energy functional and on-site terms](modules/functional-onsite.md) | Two conventions, D and q, on-site tensors | First draft; checked numerically |
+| [Hamiltonian and density](modules/hamiltonian-density.md) | Plane waves, H and S, augmentation charge, potentials | First draft |
+| [Eigensolver and SCF](modules/eigensolver-scf.md) | Block Davidson, occupations, mixing, loop | First draft |
+| [Forces and stress](modules/forces-stress.md) | Force formula, stress terms | Forces checked numerically; stress terms only listed |
+| [Wannier functions](modules/wannier.md) | PAW overlaps, MLWF, interpolation | First draft; overlaps checked numerically |
 
-- Plane-wave basis, cutoff sphere, matrix-free \\( H\lvert\psi\rangle \\) and \\( S\lvert\psi\rangle \\) via FFT.
-- PAW datasets: reading (PAW-XML, UPF), partial waves, projectors, compensation charges.
-- On-site densities and energies; on-site XC on Lebedev grids.
-- Iterative eigensolvers (Davidson, LOBPCG); Pulay stress.
-- Later: ultrasoft pseudopotentials, hybrid functionals with PAW.
+Checks: `tools/check_paw_design.py` (equations, synthetic data) and
+`tools/check_upf_conventions.py` (UPF conventions on a real file).
 
-## References to study
+## References
 
-- SIRIUS (BSD-3-Clause): primary algorithm and design reference; also a component-level oracle.
-- NWChem `nwpw/paw` (ECL-2.0): readable PAW implementation.
-- DFTK.jl (MIT): plane-wave SCF and differentiability design.
-- GPL codes (QE, ABINIT, GPAW, libPAW): clean-room references only.
+- SIRIUS (BSD-3-Clause), commit 035af6f: source of ported kernels, and component-level oracle.
+- DFTK.jl, Wannier.jl (MIT); NWChem `nwpw/paw` (ECL-2.0): may be read.
+- Quantum ESPRESSO, ABINIT, GPAW, libPAW, atompaw (GPL) and Wannier90 (LGPL-2.1): papers, manuals and
+  black-box runs only. Their source is not read by implementers.
 
-See [Prior art](../../substrate/prior-art.md) for licenses.
+See [Prior art](../../substrate/prior-art.md) and [Licensing](../../process/license.md).
 
 ## [Open]
 
-- Source of PAW datasets: PseudoDojo/JTH redistribution terms are unknown; generating our own datasets
-  with a radial solver (e.g. a port of dftatom) is an alternative.
-- First milestone (e.g. equations of state for a subset of the ACWF set).
+- Name and repository of the implementation.
+- Which datasets may be redistributed as test fixtures ([Datasets](modules/datasets.md)).

@@ -1,0 +1,73 @@
+# Hamiltonian and density
+
+## Fourier conventions [Design]
+
+$$
+\tilde\psi\_{n\mathbf k}(\mathbf r)=\frac{1}{\sqrt\Omega}\sum\_{\mathbf G}c\_{n\mathbf G}e^{i(\mathbf k+\mathbf G)\cdot\mathbf r},\qquad
+f(\mathbf r)=\sum\_{\mathbf G}f\_{\mathbf G}e^{i\mathbf G\cdot\mathbf r}
+$$
+
+- Wavefunction sphere: \\( |\mathbf k+\mathbf G|^2/2\le E\_{wfc} \\). Density sphere: \\( |\mathbf G|^2/2\le E\_{\rho} \\), at least \\( 4E\_{wfc} \\); more for augmentation charges.
+- Two FFT boxes. The coarse box holds products of two wavefunctions, the dense box holds the density sphere. \\( V\_{eff} \\) is brought to the coarse
+  box by dropping Fourier components, and the smooth density goes to the dense box by zero padding. The two steps are adjoint to each other.
+- Unpaired Nyquist components of real fields are set to zero. Otherwise a translated field is not real.
+
+## Atomic quantities in reciprocal space [Public]
+
+With \\( \mathbf q=\mathbf k+\mathbf G \\):
+
+$$
+\tilde p^a\_i(\mathbf q)=\frac{4\pi}{\sqrt\Omega}(-i)^{l}Y\_{lm}(\hat{\mathbf q})\\,e^{-i\mathbf q\cdot\mathbf R\_a}\int r^2\tilde p\_i(r)j\_l(qr)dr
+$$
+
+$$
+Q\_{ij}(\mathbf G)=4\pi\sum\_L(-i)^lG\_{ijL}Y\_L(\hat{\mathbf G})\int r^2Q^l\_{ij}(r)j\_l(Gr)dr
+$$
+
+$$
+V\_{loc}(\mathbf G)=\frac{4\pi}{\Omega}\left[\int r^2\Big(V\_{loc}(r)+\frac{Z\_v\\,\mathrm{erf}(r)}{r}\Big)\frac{\sin Gr}{Gr}dr-\frac{Z\_ve^{-G^2/4}}{G^2}\right],\quad
+V\_{loc}(0)=\frac{4\pi}{\Omega}\int r^2\Big(V\_{loc}(r)+\frac{Z\_v}{r}\Big)dr
+$$
+
+Radial integrals are tabulated on a fine q mesh once per species and interpolated by splines, so that a change of the cell needs no new integrals.
+The sum over atoms multiplies by \\( e^{-i\mathbf G\cdot\mathbf R\_a} \\). [Open]: upper limit of the \\( V\_{loc} \\) integral used by QE; the result depends on
+it at the level of the target accuracy.
+
+## Applying H and S
+
+For a block of bands Ψ (matrix `[G, band]`), with projector matrix B:
+
+1. \\( P=B^\dagger\Psi \\) (one GEMM per chunk of projectors; sum over ranks).
+2. \\( H\Psi \mathrel{+}= B(DP) \\), \\( S\Psi=\Psi+B(qP) \\). D and q are block diagonal in atoms: batched small products, then one GEMM.
+3. For each band batch: scatter to the coarse box, inverse FFT, multiply by \\( V\_{eff} \\), FFT, gather. Add \\( \tfrac12|\mathbf k+\mathbf G|^2\Psi \\).
+
+P is computed once and used for both H and S, as in `apply_non_local_D_Q` of SIRIUS. For spinors D is a 2 × 2 block in spin and \\( V\_{eff} \\) has four components.
+
+## Density
+
+$$
+\rho^a\_{ij}=\sum\_{n\mathbf k}f\_{n\mathbf k}P^{a\*}\_{in\mathbf k}P^a\_{jn\mathbf k},\qquad
+n\_{\mathbf G}=\tilde n\_{\mathbf G}+\frac1\Omega\sum\_a e^{-i\mathbf G\cdot\mathbf R\_a}\sum\_{ij}\rho^a\_{ij}Q\_{ij}(\mathbf G)
+$$
+
+- The smooth part is accumulated in real space on the coarse box, in the same band batches as H.
+- The augmentation part: for each species first the GEMM \\( \sum\_a\rho^a\_{ij}e^{-i\mathbf G\cdot\mathbf R\_a} \\) over atoms, then the contraction with \\( Q\_{ij}(\mathbf G) \\)
+  (as in `generate_rho_aug`). With shape functions the pair index is first reduced to L.
+- The adjoint operation gives the D matrix: \\( \int V Q^a\_{ij}=\sum\_{\mathbf G}V^{\*}\_{\mathbf G}Q\_{ij}(\mathbf G)e^{-i\mathbf G\cdot\mathbf R\_a} \\).
+- Symmetrize both \\( n\_{\mathbf G} \\) and \\( \rho^a\_{ij} \\) when only the irreducible k points are used.
+
+## Potentials
+
+$$
+V\_H(\mathbf G)=\frac{4\pi n\_{\mathbf G}}{G^2}\ (\mathbf G\ne0),\qquad E\_H=\frac{\Omega}{2}\sum\_{\mathbf G\ne0}\frac{4\pi|n\_{\mathbf G}|^2}{G^2}
+$$
+
+XC on the dense box with functionals from xcx. For GGA use the discrete adjoint of the gradient, so that the potential is the exact derivative
+of the discrete energy. [Open]: density and gradient thresholds that match QE.
+
+## Tests
+
+- Dense H and S matrices of a small cell equal the block application; both are Hermitian; S is positive.
+- \\( \int n=N\_{el} \\) with the augmentation charge; translation of all atoms leaves the energy unchanged up to the XC grid error.
+- Adjointness: \\( \langle V,\ \text{augment}(\rho)\rangle=\langle\text{adjoint}(V),\ \rho\rangle \\) to rounding.
+- One, two and four ranks give the same block result; so do CPU and GPU, within rounding.

@@ -30,6 +30,10 @@ adapt code from GPL or proprietary reference codes; see [Clean-room procedure](c
 | FLEUR | MIT | Algorithm reference and oracle for FLAPW | Permissive |
 | dftatom | MIT | Radial Schrödinger/Dirac solvers | Permissive |
 | ACWF verification data | CC BY 4.0 | All-electron equation-of-state references | Cite the data set |
+| SpFFT, SPLA, COSTA | BSD-3-Clause | Algorithm references for sphere FFT and distributed GEMM | Permissive; keep notices if code is reused |
+| Wannier.jl, DFTK.jl | MIT | Algorithm references (Wannier functions, plane-wave SCF) | Permissive |
+| Wannier90 | LGPL-2.1 | Black-box reference; public file formats | Source is not used |
+| pslibrary | GPL-2.0 | PAW and ultrasoft datasets read at run time | Not bundled; tests fetch files by URL and hash |
 | PseudoDojo / JTH PAW data | No license file found | — | Redistribution status unknown; do not bundle until clarified |
 
 A fuller survey of permissive codes, libraries and data is in [Prior art](../substrate/prior-art.md).

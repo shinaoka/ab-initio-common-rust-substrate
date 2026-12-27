@@ -1,0 +1,76 @@
+# Wannier functions
+
+Maximally localized Wannier functions (MLWF) from PAW states. The localization itself does not depend on the basis and is specified in the
+[LCAO chapter](../../lcao-openmx/modules/wannier-unfolding.md); it is one crate for both families. This chapter adds what
+plane waves and PAW need.
+
+## Steps
+
+1. SCF, then a non-self-consistent run on a uniform mesh of k points with enough empty bands.
+2. Overlaps \\( M(\mathbf k,\mathbf b) \\) and initial projections \\( A(\mathbf k) \\) (`wannier-pw`).
+3. Disentanglement and localization: M, A, ε → U (`wannier`).
+4. Hamiltonian in the Wannier basis, interpolated bands, centers and spreads, files.
+
+## Overlaps with PAW [Public]
+
+The all-electron Bloch functions are needed, not the smooth ones. With \\( \mathbf k'=\mathbf k+\mathbf b \\):
+
+$$
+M\_{mn}(\mathbf k,\mathbf b)=\sum\_{\mathbf G}c^{\*}\_{m\mathbf k,\mathbf G}\\,c\_{n\mathbf k',\mathbf G}
+{}+\sum\_a e^{-i\mathbf b\cdot\mathbf R\_a}\sum\_{ij}P^{a\*}\_{im\mathbf k}\\,Q^a\_{ij}(\mathbf b)\\,P^a\_{jn\mathbf k'}
+$$
+
+$$
+Q\_{ij}(\mathbf b)=4\pi\sum\_L(-i)^lY\_L(\hat{\mathbf b})\\,G\_{ijL}\int r^2\\,j\_l(br)\left[\phi\_i\phi\_j-\tilde\phi\_i\tilde\phi\_j\right]dr
+$$
+
+- The projectors in P must carry the full phase \\( e^{-i(\mathbf k+\mathbf G)\cdot\mathbf R\_a} \\), as in [the Hamiltonian](hamiltonian-density.md). The factor
+  \\( e^{-i\mathbf b\cdot\mathbf R\_a} \\) belongs to this convention.
+- If \\( \mathbf k+\mathbf b \\) leaves the mesh by a reciprocal vector \\( \mathbf G\_0 \\), shift the coefficients:
+  \\( c\_{\mathbf k'+\mathbf G\_0,\mathbf G}=c\_{\mathbf k',\mathbf G+\mathbf G\_0} \\). P does not change.
+- \\( Q\_{ij}(\mathbf 0)=q\_{ij} \\). For ultrasoft data without partial waves use the transform of the augmentation function.
+- Computed as GEMM per pair (k, b). No FFT is needed.
+
+The partial-wave expansion, the limit \\( \mathbf b\to0 \\) and the change of M by \\( e^{-i\mathbf b\cdot\mathbf t} \\) under a translation of the crystal by t are checked in
+`tools/check_paw_design.py`.
+
+## Initial projections
+
+$$
+A\_{mn}(\mathbf k)=\langle\tilde\psi\_{m\mathbf k}|g\_n\rangle+\sum\_{a,i}P^{a\*}\_{im\mathbf k}\left(\langle\phi^a\_i|g\_n\rangle-\langle\tilde\phi^a\_i|g\_n\rangle\right)
+$$
+
+| Choice | Use |
+|---|---|
+| Atomic orbitals of the dataset (`PP_CHI`) or hydrogen-like orbitals | default when the user knows the orbitals |
+| SCDM (Damle, Lin, Ying): columns selected by pivoted QR of the density matrix | no user input |
+| Projectability disentanglement (Qiao, Pizzi, Marzari) | automatic high-throughput runs, entangled bands |
+
+SCDM selects real-space points from the smooth functions; the phases are only a start, so the on-site part may be left out there.
+
+## Localization solver [Design]
+
+- Disentanglement by Souza–Marzari–Vanderbilt, then minimization of the gauge-dependent spread by conjugate gradients or L-BFGS on unitary matrices.
+  Wannier.jl (MIT) may be read and ported; Wannier90 (LGPL-2.1) serves as a black-box reference.
+- All k points are updated as one batch of small matrices `[band, wannier, k]`. The cost is small compared to the band calculation; the solver runs on CPU.
+- Returns spreads, centers, gradient norm and a converged flag.
+- Accepts and writes `.mmn`, `.amn`, `.eig`, so that each step can be exchanged with Wannier90.
+
+## Symmetry
+
+First version: a full k mesh without symmetry reduction. Later: rotate the states of the irreducible points, where P needs the rotation matrices of the
+real harmonics and the shift of atoms to other cells.
+
+## After localization
+
+Hamiltonian \\( t\_{mn}(\mathbf L) \\), interpolated bands and velocities, density of states, `hr.dat`. Berry-phase quantities, electron–phonon coupling and constrained RPA
+are later modules that start from the same data.
+
+## Tests
+
+- Solver alone: a tight-binding model with known centers and spreads; invariance of \\( \Omega\_I \\) under random gauges.
+- \\( M(\mathbf k,\mathbf b)^\dagger = M(\mathbf k+\mathbf b,-\mathbf b) \\).
+- Si valence bands: four equal spreads, centers on the bonds.
+- The same M, A, ε given to Wannier90: same spreads. M and A against those from QE states, compared by gauge-invariant quantities (\\( \Omega\_I \\), singular values).
+- Interpolated bands against direct diagonalization between mesh points.
+- [Open]: spin–orbit coupling with projectors labelled by j.
