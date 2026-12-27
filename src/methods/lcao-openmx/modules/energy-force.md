@@ -479,7 +479,7 @@ Everything in this section is **observed from the output** of the reference and 
 |---|---|---|---|
 | Nonlocal | a pair lies in the damping window \\( r\_{\mathrm{cut}} - 1 < d < r\_{\mathrm{cut}} \\) ([Nonlocal pseudopotential](nonlocal-pseudopotential.md) §3.4) | Diamond_Skew_PBE 1.2e-3, Diamond_Skew_LSDA 9.1e-4, Ndia2 7.2e-4, Graphite4 1.5e-4, GaAs 4.0e-6 | one extra \\( D \\), in all five systems |
 | Neutral atom (projector expansion) | seen in the same five systems | Ndia2 2.2e-5, both skewed cells 1.7e-5, Graphite4 1.0e-5, GaAs 2.0e-6 | not \\( D \\) alone; [Open], see below |
-| Kinetic and Pulay | a pair is parallel to \\( z \\); seen in Ndia2 only, in `xz` and `yz` only | kinetic 7.7e-5, Pulay 4.6e-5 | consistent with the pole rule of [Two-center integrals](two-center-overlap-kinetic.md), "Derivatives"; not tested further |
+| Kinetic and Pulay | a pair is parallel to \\( z \\); seen in Ndia2 only, in `xz` and `yz` only | kinetic 7.7e-5, Pulay 4.6e-5 | consistent with the pole rule of [Two-center integrals](two-center-overlap-kinetic.md), "Derivatives with respect to the interatomic vector (for force calculations)"; not tested further |
 
 \\( D \\) is the contribution of \\( f'(d) \\), the derivative of the damping function, to the term in question. The first two rows are components before symmetrization, the last row after it.
 
@@ -493,7 +493,7 @@ Everything in this section is **observed from the output** of the reference and 
   Benzene has three H-H pairs in the window, but its \\( D \\) in the force is only 4.0e-10 Hartree/bohr.
   The nonlocal stress of the two molecules measured (Methane_VNA_off, HMn) agrees within 4.0e-9 Hartree.
 
-The same deviation appears when the total stress printed by the reference is compared with the slope of **its own** energy, without the reimplementation:
+The same deviation appears when the total stress printed by the reference is compared with the slope of **its own** energy. For Diamond_Skew_PBE and Ndia2 this comparison was made without the reimplementation. For Graphite4 it was not: the curvature and the jumps removed from the reference's energy were evaluated with the reimplementation (the integral of its stress and its shifted PZ81 branch), and that they match the reference is inferred from the 6.0e-9 Hartree agreement of \\( U(h) - U(0) \\).
 
 | System | Component | Printed stress minus slope of its own energy, Hartree per cell |
 |---|---|---:|
@@ -550,7 +550,7 @@ The numbers below are observed from output, not proven from a source ([#15](http
 
 **Graphite4 under strain.** Only points of the atom-centered quadrature cross; no point of the real-space grid does in the 27 cells checked.
 The jumps have a mean slope of about -1.5e-4 Hartree per unit strain, which enters "stress minus slope" with a plus sign. They are in the energies of both programs: \\( U(h) - U(0) \\) agrees within 6.0e-9 Hartree in all 40 strained cells. That the origin is the same in the reference is inferred from this agreement, not seen directly.
-The table gives the stress at zero strain minus the slope of the energy over \\( [-h, h] \\), with the curvature removed, in Hartree per cell:
+The table gives the stress at zero strain minus the slope of the energy over \\( [-h, h] \\), with the curvature removed, in Hartree per cell. The reference columns are not independent of the reimplementation: the curvature is removed with the integral of the reimplementation's stress, and the jumps are removed with its shifted PZ81 branch, inferred to match the reference from the 6.0e-9 Hartree agreement of \\( U(h) - U(0) \\).
 
 | Component | \\( h \\) | Reimplementation | Reimplementation, jumps removed | Reference | Reference, jumps removed |
 |---|---:|---:|---:|---:|---:|
@@ -562,7 +562,7 @@ The table gives the stress at zero strain minus the slope of the energy over \\(
 - **Jumps can hide an error.** A degree-4 fit to the reference's `xx` energies (\\( \lvert h\rvert \le 8\times10^{-3} \\)) gives a printed stress minus slope of only +1.6e-6 ± 7.4e-6 Hartree.
   Three contributions cancel there: the error of the printed stress (-9.6e-5), the jumps (+1.40e-4) and the truncation of the fit (-4.0e-5).
 - **Equal finite differences of two programs do not test a stress.** They only show that the energies are equal, jumps included.
-  Here the central differences of the two programs agree within 1.3e-6 Hartree for all steps from 5e-4 up (2.9e-6 for `yy` at 5e-4), while the two stresses differ by up to 1.40e-4.
+  Here the central differences of the two programs agree within 1.3e-6 Hartree for all steps from 5e-4 up (except 2.9e-6 for `yy` at 5e-4), while the two stresses differ by up to 1.40e-4.
 
 **Ndia2.** The reference's `Uxc` has a step of about 3.4e-7 Hartree when one atom is moved by between 1e-4 and 2e-4 bohr along \\( x \\), and one of about 6.4e-7 under strain. Whether these are jumps at \\( r\_s = 1 \\) was not examined.
 With the first one inside the interval, the finite-difference force differs from the printed one by 7.8e-4 Hartree/bohr at a displacement of 2e-4 bohr and by 3.5e-4 at 5e-4 bohr.
