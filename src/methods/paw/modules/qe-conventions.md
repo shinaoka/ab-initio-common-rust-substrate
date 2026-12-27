@@ -11,7 +11,7 @@ SIRIUS is a backend of QE and follows its conventions for UPF data, so most of t
 - The [augmented form](functional-onsite.md) of the functional is the default for UPF data.
 - QE uses Ry for cutoffs and energies; this book uses Hartree.
 - The total energy uses the same zero as QE. [Open]: which constant (core energy) QE adds for PAW datasets; settle it
-  by comparing one isolated atom.
+  by comparing one isolated atom before absolute PAW energies are compared. Forces and energy differences do not see this constant.
 - Compare at the same cutoffs, FFT grid sizes and k mesh, set explicitly, so that differences are not hidden in defaults.
 
 | Quantity | Target difference at equal settings |

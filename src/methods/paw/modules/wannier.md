@@ -11,7 +11,7 @@ plane waves and PAW need.
 3. Disentanglement and localization: M, A, ε → U.
 4. Hamiltonian in the Wannier basis, interpolated bands, centers and spreads, files.
 
-With collinear spin all steps are done for each spin alone: own M, A, ε, windows, number of bands and files. Overlaps between the spins are zero and are never
+With collinear spin there is **one coupled SCF** for both spins. From its fixed potentials, the bands and all later steps are done for each spin alone: own M, A, ε, windows, number of bands and files. Overlaps between the spins are zero and are never
 computed from the spatial parts.
 
 ## Overlaps with PAW [Public]
@@ -32,6 +32,8 @@ $$
 - If \\( \mathbf k+\mathbf b \\) leaves the mesh by a reciprocal vector \\( \mathbf G\_0 \\), shift the coefficients:
   \\( c\_{\mathbf k'+\mathbf G\_0,\mathbf G}=c\_{\mathbf k',\mathbf G+\mathbf G\_0} \\). P does not change.
 - \\( Q\_{ij}(\mathbf 0)=q\_{ij} \\). For ultrasoft data without partial waves use the transform of the augmentation function.
+- For PAW data this is **not** the \\( Q\_{ij}(\mathbf G) \\) of the SCF. The SCF uses the augmentation function of the file, which has the same moments but a different shape; the two transforms
+  agree at \\( \mathbf b=0 \\) only. [Open]: which of the two QE uses for PAW in its interface to Wannier90; settle it by a black-box run before comparing spreads.
 - One matrix product per pair (k, b). No FFT is needed.
 
 The partial-wave expansion, the limit \\( \mathbf b\to0 \\) and the change of M by \\( e^{-i\mathbf b\cdot\mathbf t} \\) under a translation of the crystal by t are checked in

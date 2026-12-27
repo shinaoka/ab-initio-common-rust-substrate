@@ -190,78 +190,99 @@ def toR(x):
     return np.fft.ifftn(x.reshape(N, N, N)).ravel() * N ** 3
 
 
-def state(c, pos):
+SP = np.array([0, 0, 1])                              # spin of each band
+SG = np.array([1.0, -1.0])
+CM = [0.3 * m[::-1, ::-1, ::-1, ::-1] for m in CC]    # on-site spin term
+Q0 = [np.eye(9)[0] * m for m in (-0.35, 0.22)]        # fixed monopole of the compensation charge, separate form only
+X2, X3, X4 = -0.8, 0.5, -0.6                          # toy XC energy density X2 n^2 + X3 n^3 + X4 m^2 n
+
+
+def state(c, pos, aug):
+    """Densities of the two conventions. xc: per spin with half of the core; rg: source of V_H; nl: density in v_a."""
     ph = [np.exp(-1j * G @ p) * KEEP for p in pos]
     box = np.zeros((N ** 3, nb), complex)
     box[sel] = c
     u = np.stack([toR(box[:, n]) for n in range(nb)], 1)
-    nv = np.sum(f * abs(u) ** 2, 1) / vol
-    nt = nv + sum(toR(NC[a] * ph[a]).real for a in range(nat)) / vol
+    ns = [np.sum((f * abs(u) ** 2)[:, SP == s], 1) / vol for s in (0, 1)]
+    core = sum(toR(NC[a] * ph[a]).real for a in range(nat)) / vol
     P = [np.conj(TI * np.exp(-1j * K @ pos[a])[:, None]).T @ c for a in range(nat)]
-    rho = [np.einsum("in,n,jn->ij", np.conj(p), f, p).real for p in P]
-    Q = [np.einsum("ijL,ij->L", DEL[a], rho[a]) for a in range(nat)]
-    rg = toG(nt) + sum((GF @ Q[a]) * ph[a] for a in range(nat)) / vol
-    return ph, u, nt, P, rho, Q, rg
-
-
-X2, X3 = -0.8, 0.5                                    # toy local functional X2 n^2 + X3 n^3
+    rho = [[np.einsum("in,n,jn->ij", np.conj(p), f * (SP == s), p).real for s in (0, 1)] for p in P]
+    Q = [[np.einsum("ijL,ij->L", DEL[a], rho[a][s]) for s in (0, 1)] for a in range(nat)]
+    if aug:                                           # core in XC only
+        nv = [ns[s] + toR(sum((GF @ Q[a][s]) * ph[a] for a in range(nat))).real / vol for s in (0, 1)]
+        xc, nl = [x + core / 2 for x in nv], nv[0] + nv[1]
+        rg = toG(nl)
+    else:                                             # core and compensation charge in V_H, no compensation in XC
+        xc = [x + core / 2 for x in ns]
+        nl = xc[0] + xc[1]
+        rg = toG(nl) + sum((GF @ (Q[a][0] + Q[a][1] + Q0[a])) * ph[a] for a in range(nat)) / vol
+    return ph, u, P, rho, Q, xc, nl, rg
 
 
 def energy(c, pos, aug):
-    ph, u, nt, P, rho, Q, rg = state(c, pos)
-    if aug:
-        nt = toR(rg).real
+    ph, u, P, rho, Q, xc, nl, rg = state(c, pos, aug)
     vb = sum(toR(VB[a] * ph[a]).real for a in range(nat)) / vol
+    n, m = xc[0] + xc[1], xc[0] - xc[1]
     e = np.sum(f * np.sum(np.sum(K * K, 1)[:, None] / 2 * abs(c) ** 2, 0))
     e += vol / 2 * np.sum((4 * np.pi * abs(rg) ** 2 / G2s)[G2 > 0])
-    e += vol / N ** 3 * np.sum(nt * vb + X2 * nt ** 2 + X3 * nt ** 3)
+    e += vol / N ** 3 * np.sum(nl * vb + X2 * n ** 2 + X3 * n ** 3 + X4 * m ** 2 * n)
     for a in range(nat):
-        e += np.sum(BB[a] * rho[a]) + np.einsum("ij,ijkl,kl->", rho[a], CC[a], rho[a])
+        t, d = rho[a][0] + rho[a][1], rho[a][0] - rho[a][1]
+        e += np.sum(BB[a] * t) + np.einsum("ij,ijkl,kl->", t, CC[a], t) + np.einsum("ij,ijkl,kl->", d, CM[a], d)
     return e
 
 
 def norm(c, pos):
-    P = state(c, pos)[3]
+    P = [np.conj(TI * np.exp(-1j * K @ p)[:, None]).T @ c for p in pos]
     return np.sum(abs(c) ** 2, 0) + sum(np.einsum("in,ij,jn->n", np.conj(P[a]), dS[a], P[a]).real for a in range(nat))
 
 
 for name, aug in (("separate", False), ("augmented", True)):
-    ph, u, nt, P, rho, Q, rg = state(psi, pos)
-    nx = toR(rg).real if aug else nt                  # density in E_xc and in the local potential
+    ph, u, P, rho, Q, xc, nl, rg = state(psi, pos, aug)
+    n, m = xc[0] + xc[1], xc[0] - xc[1]
     vH = np.where(G2 > 0, 4 * np.pi * rg / G2s, 0)
     vb = sum(toR(VB[a] * ph[a]).real for a in range(nat)) / vol
-    veff = toR(vH).real + vb + 2 * X2 * nx + 3 * X3 * nx ** 2
-    vtG, nxG = toG(veff), toG(nx)
-    vQ = vtG if aug else vH                           # potential seen by the compensation charge
-    W = [np.array([np.sum(np.conj(vQ) * GF[:, L] * ph[a]).real for L in range(9)]) for a in range(nat)]
-    dH = [DEL[a] @ W[a] + BB[a] + 2 * np.einsum("ijkl,kl->ij", CC[a], rho[a]) for a in range(nat)]
-    hpsi = np.sum(K * K, 1)[:, None] / 2 * psi + np.stack([toG(veff * u[:, n])[sel] for n in range(nb)], 1)
+    vxc = [2 * X2 * n + 3 * X3 * n ** 2 + X4 * (m ** 2 + 2 * SG[s] * m * n) for s in (0, 1)]
+    veff = [toR(vH).real + vb + vxc[s] for s in (0, 1)]
+    vcx = toG((vxc[0] + vxc[1]) / 2)                  # XC potential averaged over spin
+    vcf = toG((veff[0] + veff[1]) / 2)
+    vcore, vwrong = (vcx, vcf) if aug else (vcf, vcx)
+    vQ = [toG(veff[s]) if aug else vH for s in (0, 1)]  # potential seen by the compensation charge
+    dH = []
     for a in range(nat):
-        hpsi = hpsi + TI * np.exp(-1j * K @ pos[a])[:, None] @ (dH[a] @ P[a])
+        t, d = rho[a][0] + rho[a][1], rho[a][0] - rho[a][1]
+        dH.append([DEL[a] @ np.array([np.sum(np.conj(vQ[s]) * GF[:, L] * ph[a]).real for L in range(9)]) + BB[a]
+                   + 2 * np.einsum("ijkl,kl->ij", CC[a], t) + 2 * SG[s] * np.einsum("ijkl,kl->ij", CM[a], d) for s in (0, 1)])
+    hpsi = np.sum(K * K, 1)[:, None] / 2 * psi + np.stack([toG(veff[SP[n]] * u[:, n])[sel] for n in range(nb)], 1)
+    for a in range(nat):
+        t = TI * np.exp(-1j * K @ pos[a])[:, None]
+        hpsi = hpsi + np.stack([t @ (dH[a][SP[n]] @ P[a][:, n]) for n in range(nb)], 1)
     d = rng.normal(size=psi.shape) + 1j * rng.normal(size=psi.shape)
     d /= np.linalg.norm(d)
     h = 1e-4
     fd = (energy(psi + h * d, pos, aug) - energy(psi - h * d, pos, aug)) / 2 / h
-    check(f"{name}: H psi is the derivative of E", abs(fd - 2 * np.sum(f * np.sum(np.conj(d) * hpsi, 0)).real), 1e-6)
+    check(f"{name}: H psi is the derivative of E, two spins", abs(fd - 2 * np.sum(f * np.sum(np.conj(d) * hpsi, 0)).real), 1e-6)
 
     def lagr(x):
         return energy(psi, x, aug) - np.sum(f * eps * (norm(psi, x) - 1))
 
     for a in range(nat):
-        F = np.zeros(3)
         # moved charges in their potentials, density in the moved local potential
-        s = np.conj(vQ) * (GF @ Q[a]) + np.conj(vtG) * NC[a] + np.conj(nxG) * VB[a]
-        F -= np.sum((s * ph[a])[:, None] * (-1j * G), 0).real
+        s0 = np.conj(toG(nl)) * VB[a] + sum(np.conj(vQ[s]) * (GF @ Q[a][s]) for s in (0, 1))
+        if not aug:
+            s0 = s0 + np.conj(vH) * (GF @ Q0[a])
+        F, bad = [-np.sum(((s0 + np.conj(v) * NC[a]) * ph[a])[:, None] * (-1j * G), 0).real for v in (vcore, vwrong)]
         t = TI * np.exp(-1j * K @ pos[a])[:, None]
-        num = np.zeros(3)
+        num, kb = np.zeros(3), np.zeros(3)
         for x in range(3):
             dP = np.conj(-1j * K[:, x][:, None] * t).T @ psi
             for n in range(nb):
-                F[x] -= 2 * f[n] * (np.conj(dP[:, n]) @ (dH[a] - eps[n] * dS[a]) @ P[a][:, n]).real
+                kb[x] -= 2 * f[n] * (np.conj(dP[:, n]) @ (dH[a][SP[n]] - eps[n] * dS[a]) @ P[a][:, n]).real
             dp = np.zeros((nat, 3))
             dp[a, x] = 1e-4
             num[x] = -(lagr(pos + dp) - lagr(pos - dp)) / 2e-4
-        check(f"{name}: force on atom {a}", np.max(abs(F - num)), 1e-6)
+        check(f"{name}: force on atom {a}, two spins", np.max(abs(F + kb - num)), 1e-6)
+        check(f"{name}: the other core potential is detected, atom {a}", 1e-4 / np.max(abs(bad + kb - num)), 1.0)
 
 # ---- 3. overlaps for Wannier functions -----------------------------------------------------
 bvec = np.array([0.21, -0.13, 0.32])

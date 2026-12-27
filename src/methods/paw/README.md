@@ -12,10 +12,10 @@ program: crates, data layouts, parallelization and plans belong to the implement
 | Chapter | Content | Status |
 |---|---|---|
 | [Datasets](modules/datasets.md) | UPF, PAW-XML, psp8; one internal form | First draft; UPF checked on one pslibrary file |
-| [Energy functional and on-site terms](modules/functional-onsite.md) | Two conventions, D and q, on-site tensors | First draft; checked numerically |
+| [Energy functional and on-site terms](modules/functional-onsite.md) | Two conventions, D and q, on-site tensors | First draft; checked numerically with two spins and a local model functional |
 | [Hamiltonian and density](modules/hamiltonian-density.md) | Plane waves, H and S, augmentation charge, potentials | First draft |
 | [Eigensolver and SCF](modules/eigensolver-scf.md) | Block Davidson, occupations, mixing, loop | First draft |
-| [Forces and stress](modules/forces-stress.md) | Force formula, stress terms | Forces checked numerically; stress terms only listed |
+| [Forces and stress](modules/forces-stress.md) | Force formula, stress terms | Forces checked numerically with two spins; stress terms only listed |
 | [Wannier functions](modules/wannier.md) | PAW overlaps, MLWF, interpolation | First draft; overlaps checked numerically |
 | [Comparison with QE](modules/qe-conventions.md) | Conventions that must agree, targets, how it is tested without reading QE | First draft |
 

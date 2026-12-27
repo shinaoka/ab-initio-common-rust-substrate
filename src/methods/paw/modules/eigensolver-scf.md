@@ -36,6 +36,7 @@ $$
 
 Fixed, Gaussian, Fermi–Dirac, Methfessel–Paxton and Marzari–Vanderbilt smearing. The chemical potential is found by bisection over a bracket; the
 nonmonotonic schemes need a check for the right root. The energy contains \\( -TS \\), and forces are derivatives of this free energy.
+At fixed eigenvalues and width, \\( \partial F/\partial N=\mu \\) with \\( F=\sum f\varepsilon-TS \\) for smeared occupations. For fixed occupations of an insulator μ is any value in the gap.
 
 ## Total energy in the loop
 
@@ -55,7 +56,7 @@ The potentials and the derivative of \\( \Delta E\_a \\) are those used in H, i.
 | Mixed choice | output | input (or reverse) | **first order: wrong** |
 
 Report the direct functional; the difference of the two consistent estimators is a diagnostic of the remaining error, not a stopping criterion (see Mixing).
-The direct functional is an upper bound of the converged energy only for occupations that are variational and admissible (fixed, Fermi–Dirac); with Methfessel–Paxton smearing its sign means nothing. With spin, the sums run over \\( \sigma \\) with \\( V^\sigma \\) and \\( \rho^\sigma \\).
+The direct functional is an upper bound of the **minimum** (not of any other stationary state) only for occupations that are variational and admissible (fixed, Fermi–Dirac); with Methfessel–Paxton smearing its sign means nothing. With spin, the sums run over \\( \sigma \\) with \\( V^\sigma \\) and \\( \rho^\sigma \\).
 Test both away from self-consistency; at convergence even the wrong combination agrees.
 
 ## Mixing
@@ -88,5 +89,6 @@ Non-self-consistent runs (bands, dense meshes for Wannier functions) use the sam
 - Davidson against dense diagonalization: random Hermitian pencils, clustered and degenerate eigenvalues, exact eigenvectors duplicated in the start block.
 - Energy from the band sum equals the direct sum at convergence.
 - An iteration with a small difference of the energy estimators and a large residual of the magnetization is not accepted as converged.
-- The converged energy does not depend on mixing, start vectors or a single-precision start.
+- The converged energy does not depend on mixing, start vectors or a single-precision start, for a system with one solution. Magnetic systems have several; compare only runs with the same
+  moments.
 - Si, Al, Fe (magnetic), MgO: energies against QE.

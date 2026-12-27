@@ -40,7 +40,7 @@ The atomic functions are the transforms without the phase, not divided by the ce
 | XC | volume; gradient terms of GGA |
 | Smooth core | derivative of \\( \tilde n\_c(G) \\) |
 | Nonlocal | strain derivative of the projectors, with \\( D-\varepsilon q \\) |
-| Augmentation | strain derivative of \\( Q\_{ij}(\mathbf G) \\) in \\( V\_Q \\) |
+| Augmentation | strain derivative of the complete charge \\( \hat n\_{\mathbf G} \\) of the table above in \\( V\_Q \\), at fixed fractional positions and \\( \rho\_{ij} \\). In the separate form this includes the fixed monopole. The factor \\( 1/\Omega \\) is counted once |
 
 \\( \Delta E\_a \\) depends on the strain only through \\( \rho\_{ij} \\), so it adds nothing beyond D. [Open]: the explicit formulas are to be written with a
 numerical check like the one for forces.
@@ -52,6 +52,7 @@ remaining cutoff error.
 
 - Total force and stress: finite differences of the **total** free energy, converged again at each displacement, at fixed smearing and electron number. Both conventions, spin-polarized
   with unequal moments, GGA, low-symmetry cell. Strains keep the set of plane waves.
+- The check program detects an exchange of the two core potentials (V_xc and V_eff in the row of V_c). Port this negative test.
 - Sum rules: net force zero up to the grid error; symmetric stress.
 - Single terms: finite differences at **frozen** coefficients, occupations and eigenvalues, including the term \\( -f\_n\varepsilon\_n\partial\tilde S \\). A term of a reconverged calculation has no such
   derivative of its own, because the response of the states cancels only in the total.
