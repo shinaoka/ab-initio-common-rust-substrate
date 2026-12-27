@@ -44,6 +44,8 @@ For norm-conserving files neither; `PP_CHI` is a trial orbital and not dual to t
 
 `PP_NLCC` is used only if the header has `core_correction="true"`. Some files contain a nonzero array with the flag off; the flag wins, with a warning.
 
+A `cutoff_radius_index` of 0 for a projector means "not given", not "empty": the whole array is used, without trailing zeros (as in SIRIUS).
+
 Points where files differ: `PP_BETA` arrays have a cutoff index that may be 0; `PP_QIJL` exists only with
 `q_with_l="true"`, older ultrasoft files store `PP_QIJ` with polynomial coefficients near the origin; numbers may use the
 Fortran exponent `D`; attributes contain padding blanks; the element name may be padded.

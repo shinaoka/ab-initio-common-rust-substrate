@@ -48,7 +48,8 @@ numerical check like the one for forces.
 
 QE prints the stress with the opposite sign (positive: compression) and in kbar and Ry/bohr³; its numbers are converted when they are read in.
 
-The stress belongs to a fixed set of plane waves. At an external pressure p the cell minimizes \\( F+p\Omega \\), i.e. it drives \\( \sigma\_{\alpha\beta}+p\\,\delta\_{\alpha\beta} \\) to zero (positive σ: tension). For cell relaxation the basis set is kept during the run, and a final SCF with a new basis gives the
+The stress belongs to a fixed set of plane waves. At an external pressure p the cell minimizes \\( F+p\Omega \\), i.e. it drives \\( \sigma\_{\alpha\beta}+p\\,\delta\_{\alpha\beta} \\) to zero (positive σ: tension). The on-site terms assume that the augmentation spheres of neighbouring atoms, including periodic images, do not overlap much. Finite differences do not show a violation, so relaxation checks the
+distances and warns. For cell relaxation the basis set is kept during the run, and a final SCF with a new basis gives the
 remaining cutoff error.
 
 ## Tests
