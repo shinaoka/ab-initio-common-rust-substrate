@@ -316,6 +316,7 @@ $$
   i.e. the derivative of the two-center integral is used factor by factor. When \\( K \\) coincides with \\( I \\) or \\( J \\), the same rule is applied factor by factor.
   Translational invariance gives \\( \partial/\partial\mathbf R\_I + \partial/\partial\mathbf R\_J + \partial/\partial\mathbf R\_K = 0 \\), so
   computing two of them yields the third (TN1 Eq. 62).
+- [Convention] Observed from output, not proven from a source: with atom pairs in the damping window, the nonlocal force of the reference can differ from the derivative of the energy (3.3e-6 Hartree/bohr in the total force of Ndia2, [#13](https://github.com/shinaoka/ab-initio-common-rust-substrate/issues/13)); see [the stress section](#terms-that-cannot-be-compared-with-the-reference-convention).
 - When the neutral-atom term is built by projector expansion (TN1 Eq. 32–34, [neutral atom](neutral-atom.md)),
   \\( \langle\phi\vert V^{\mathrm{na}}\_K \bar R\_{l\zeta} Y\_{lm}\rangle \\) is differentiated in the same way as a two-center integral.
   The derivatives for combinations computed directly without the expansion (one-center and two-center cases) are [Open].
@@ -468,6 +469,43 @@ $$
 - Equations for the vdW stress are in "Forces and stress" of [Exact exchange, dispersion correction](exx-vdw.md) (the two-body term and the term through the D3 coordination number).
 - Noncollinear calculations cannot be combined with stress ([noncollinear](noncollinear-energy-force.md) Sec. 4).
 
+### Terms that cannot be compared with the reference [Convention]
+
+Everything in this section is **observed from the output** of the reference and of the reimplementation (sphaira-rs). It is not proven from a source. Measurements: [#15](https://github.com/shinaoka/ab-initio-common-rust-substrate/issues/15) (stress) and [#13](https://github.com/shinaoka/ab-initio-common-rust-substrate/issues/13) (force).
+
+[Design] The reimplementation follows the derivative of the energy, not the printed stress of the reference. The two programs agree in the energy (`Utot` within 1e-7 Hartree), but in periodic systems they can differ in the stress.
+
+| Term | Differs when | Largest difference, Hartree per cell | What fits the difference |
+|---|---|---|---|
+| Nonlocal | a pair lies in the damping window \\( r\_{\mathrm{cut}} - 1 < d < r\_{\mathrm{cut}} \\) ([Nonlocal pseudopotential](nonlocal-pseudopotential.md) §3.4) | Diamond_Skew_PBE 1.2e-3, Diamond_Skew_LSDA 9.1e-4, Ndia2 7.2e-4, Graphite4 1.5e-4, GaAs 4.0e-6 | one extra \\( D \\), in all five systems |
+| Neutral atom (projector expansion) | seen in the same five systems | Ndia2 2.2e-5, both skewed cells 1.7e-5, Graphite4 1.0e-5, GaAs 2.0e-6 | not \\( D \\) alone; [Open], see below |
+| Kinetic and Pulay | a pair is parallel to \\( z \\); seen in Ndia2 only, in `xz` and `yz` only | kinetic 7.7e-5, Pulay 4.6e-5 | consistent with the pole rule of [Two-center integrals](two-center-overlap-kinetic.md), "Derivatives"; not tested further |
+
+\\( D \\) is the contribution of \\( f'(d) \\), the derivative of the damping function, to the term in question. The first two rows are components before symmetrization, the last row after it.
+
+- **Nonlocal stress.** `reference = reimplementation + D` holds in every component without a fitted factor. The remainder is at most 4.6e-9 Hartree, and 7.9e-8 in Graphite4. GaAs is a weak test, because its stress is isotropic.
+- **Nonlocal force.** The same relation holds. In Ndia2, \\( D \\) is 3.18e-6 Hartree/bohr and the remainder 2.8e-10. The force deviates far less than the stress because a pair of an atom and its own image gives no force, and because contributions can cancel by symmetry (Graphite4, GaAs).
+- **Neutral-atom force.** \\( D \\) alone fits the three diamond cells: about 1e-7 Hartree/bohr is reduced to 1.0e-8 or less. It does not explain Graphite4 (2.9e-8). In GaAs the force vanishes by symmetry and tests nothing.
+- **Neutral-atom stress** [Open]. \\( D \\) alone does not fit. The combination \\( D + \sum (f^2 - f)\\,\partial H - P \\) does, where \\( \partial H \\) is the part with the derivatives of the projector overlaps and
+  \\( P \\) is the transverse derivative of the pairs parallel to \\( z \\) (nonzero in Ndia2 only). It leaves at most 2.9e-8 Hartree, and 2.7e-7 in Graphite4.
+  It was found by trying candidates on these same five systems, and its \\( (f^2 - f) \\) part makes the fit of the force worse in the diamond cells. It must not be used as a rule.
+- **What can be compared.** Isolated molecules without such pairs: \\( D \\) is exactly zero in H2, H2O, Methane, Methane_VNA_off, HMn, Cr2 and Mol_MnO.
+  Benzene has three H-H pairs in the window, but its \\( D \\) in the force is only 4.0e-10 Hartree/bohr.
+  The nonlocal stress of the two molecules measured (Methane_VNA_off, HMn) agrees within 4.0e-9 Hartree.
+
+The same deviation appears when the total stress printed by the reference is compared with the slope of **its own** energy, without the reimplementation:
+
+| System | Component | Printed stress minus slope of its own energy, Hartree per cell |
+|---|---|---:|
+| Diamond_Skew_PBE | `zz` | +1.279e-3 ± 7.8e-6 |
+| Ndia2 | `yy` | +7.50e-4 ± 1.7e-5 |
+| Ndia2 | `zz` | +7.62e-4 ± 9.7e-6 |
+| Graphite4 | `xx` | -9.6e-5 (strain step 8e-3, jumps removed) |
+| Graphite4 | `yy` | -1.4e-4 (strain step 3e-3, jumps removed) |
+
+For Graphite4 the direct difference `reference - reimplementation` is the same: -9.6e-5 (`xx`) and -1.40e-4 (`yy`). It is visible against the energy only after the jumps described in
+[Tests](#finite-differences-and-the-jump-of-the-correlation-energy) are removed. For the force of Ndia2 this test cannot decide: the noise of the reference's energy is larger than the deviation of 3.3e-6 Hartree/bohr.
+
 ## Tests [Design]
 
 ### Input conditions
@@ -502,6 +540,43 @@ $$
 
 The last three analytic tests are implemented in `tools/check_energy_force.py`.
 
+### Finite differences and the jump of the correlation energy
+
+The PZ81 correlation energy ([Grid](grid-poisson-xc.md) §4.2) is discontinuous at \\( r\_s = 1 \\), by 3.2e-5 Hartree per electron.
+When a quadrature point crosses \\( r\_s = 1 \\) between two geometries, the energy jumps. A finite difference contains this jump; an analytic force or stress does not.
+In a `GGA-PBE` run the PZ81 energy enters only through the atomic-density correction ([Grid](grid-poisson-xc.md) §4.7).
+
+The numbers below are observed from output, not proven from a source ([#15](https://github.com/shinaoka/ab-initio-common-rust-substrate/issues/15) for the strain, [#13](https://github.com/shinaoka/ab-initio-common-rust-substrate/issues/13) for the displacement).
+
+**Graphite4 under strain.** Only points of the atom-centered quadrature cross; no point of the real-space grid does in the 27 cells checked.
+The jumps have a mean slope of about -1.5e-4 Hartree per unit strain, which enters "stress minus slope" with a plus sign. They are in the energies of both programs: \\( U(h) - U(0) \\) agrees within 6.0e-9 Hartree in all 40 strained cells.
+The table gives the stress at zero strain minus the slope of the energy over \\( [-h, h] \\), with the curvature removed, in Hartree per cell:
+
+| Component | \\( h \\) | Reimplementation | Reimplementation, jumps removed | Reference | Reference, jumps removed |
+|---|---:|---:|---:|---:|---:|
+| `xx` | 1e-3 | +3.3e-5 | +3.8e-6 | -6.4e-5 | -9.3e-5 |
+| `xx` | 8e-3 | +1.6e-4 | **-1.7e-7** | +5.9e-5 | **-9.6e-5** |
+| `yy` | 1e-3 | +1.3e-4 | +1.6e-5 | -1.3e-5 | -1.2e-4 |
+| `yy` | 3e-3 | +1.6e-4 | **+2.2e-6** | +2.3e-5 | **-1.4e-4** |
+
+- **Jumps can hide an error.** A degree-4 fit to the reference's `xx` energies (\\( \lvert h\rvert \le 8\times10^{-3} \\)) gives a printed stress minus slope of only +1.6e-6 ± 7.4e-6 Hartree.
+  Three contributions cancel there: the error of the printed stress (-9.6e-5), the jumps (+1.40e-4) and the truncation of the fit (-4.0e-5).
+- **Equal finite differences of two programs do not test a stress.** They only show that the energies are equal, jumps included.
+
+**Ndia2.** The reference's `Uxc` has a step of about 3.4e-7 Hartree when one atom is moved by between 1e-4 and 2e-4 bohr along \\( x \\), and one of about 6.4e-7 under strain. Whether these are jumps at \\( r\_s = 1 \\) was not examined.
+With the first one inside the interval, the finite-difference force differs from the printed one by 7.8e-4 Hartree/bohr at a displacement of 2e-4 bohr and by 3.5e-4 at 5e-4 bohr.
+Both exceed the guideline of \\( 10^{-4} \\) in the table above, whose step lies between them. A failure of that test is therefore not yet evidence of a wrong force.
+
+**Which steps are safe.** A step is safe with respect to the jumps when no quadrature point crosses \\( r\_s = 1 \\) inside the interval. No general limit is known [Open]. What was seen:
+
+- Strain step 1e-5: the jumps do not contribute in Graphite4. In the five periodic systems of [#15](https://github.com/shinaoka/ab-initio-common-rust-substrate/issues/15) the stress of the reimplementation agrees with the finite difference within 7.2e-7 Hartree
+  (`f64` orbitals and projector overlaps, `scf.criterion 1e-13`). At 1e-4 the largest deviation is 5.1e-5 (Ndia2).
+- Small steps amplify the noise of the energy. In the strain runs with `f32` grid orbitals a scatter of about 6e-8 Hartree remains after the jumps are removed; its source is unknown. At \\( h = 5\times10^{-4} \\) the `xx` deviation of the reimplementation is still 6.5e-5 Hartree.
+
+**A better test** [Design]. Shift the \\( r\_s \ge 1 \\) branch by a constant so that the correlation energy is continuous, and compare this energy with the integral of the analytic stress over the strain, not with the stress at one point.
+This allows wide steps and removes the truncation error. In Graphite4 the mean slope of the difference is +1.6e-6 ± 1.9e-6 Hartree (`xx`, \\( \lvert h\rvert \le 8\times10^{-3} \\)) and -5.8e-6 ± 4.6e-6 (`yy`, \\( \lvert h\rvert \le 3\times10^{-3} \\)).
+Larger `yy` strains were not tested this way, and the test was done with `f32` grid orbitals only.
+
 ### Comparison with fixtures
 
 The following quantities are written out from the existing implementation and compared.
@@ -520,6 +595,8 @@ The following quantities are written out from the existing implementation and co
 | `Utot` | \\( 10^{-6} \\) Hartree |
 | Forces | \\( 10^{-5} \\) Hartree/bohr |
 | Stress \\( \Sigma/\Omega \\) | \\( 10^{-7} \\) Hartree/bohr³ |
+
+The stress tolerance may be out of reach in periodic systems with atom pairs in the damping window or parallel to \\( z \\) (Diamond_Skew_PBE deviates by 1.7e-5 Hartree/bohr³); see [the stress section](#terms-that-cannot-be-compared-with-the-reference-convention).
 
 If the number of grid points or the choice of origin differs from the existing implementation, energy differences widen to the order of the egg-box effect, so
 the tolerances will be re-determined once the grid rules of the [grid](grid-poisson-xc.md) chapter are fixed.
