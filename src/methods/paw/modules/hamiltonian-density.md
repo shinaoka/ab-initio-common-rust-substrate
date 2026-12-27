@@ -78,4 +78,4 @@ of the discrete energy. [Open]: density and gradient thresholds that match QE.
 - Dense H and S matrices of a small cell equal the block application; both are Hermitian; S is positive.
 - Electron number in both forms: \\( \int n\_v+\sum\_{a,ij}\rho^a\_{ij}q^a\_{ij}=N\_{el} \\). Augmented: \\( \int n=N\_{el} \\). Separate: \\( \int\tilde\rho=0 \\).
 - Translation of all atoms leaves the energy unchanged up to the XC grid error.
-- Adjointness: \\( \langle V,\ \text{augment}(\rho)\rangle=\langle\text{adjoint}(V),\ \rho\rangle \\) to rounding.
+- Adjointness to rounding for the part of the charge that is linear in \\( \rho\_{ij} \\): \\( \langle V,\hat n(\rho+\delta\rho)-\hat n(\rho)\rangle=\langle\text{adjoint}(V),\delta\rho\rangle \\). The separate form also has a fixed monopole, which has no adjoint.

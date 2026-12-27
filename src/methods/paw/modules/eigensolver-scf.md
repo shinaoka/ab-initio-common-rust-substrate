@@ -4,7 +4,7 @@
 
 Lowest \\( N\_b \\) solutions of \\( H\Psi=S\Psi\varepsilon \\). The structure follows SIRIUS (`hamiltonian/davidson.hpp`), which may be ported.
 
-1. Start with \\( \Phi=\Psi \\) from the last SCF step (first step: atomic orbitals plus random vectors). Compute \\( H\Phi \\), \\( S\Phi \\).
+1. Start with \\( \Phi=\Psi \\) from the last SCF step (first step: atomic orbitals of the datasets, if any, plus random vectors). Compute \\( H\Phi \\), \\( S\Phi \\).
 2. S-orthonormalize Φ (Cholesky of \\( \Phi^\dagger S\Phi \\)); solve the subspace problem \\( (\Phi^\dagger H\Phi)Z=Z\varepsilon \\).
 3. Residuals \\( R=H\Phi Z-S\Phi Z\varepsilon \\), only for bands that are not converged.
 4. Precondition, normalize:
@@ -23,7 +23,7 @@ $$
 | Maximum subspace | 2 \\( N\_b \\) |
 | Steps | 20 |
 | Convergence | change of the eigenvalue, \\( 10^{-2} \\) Ha at the start, tightened during the SCF |
-| Early restart | when unconverged/lockable < 0.5 |
+| Early restart | when more than 5 bands can be locked and unconverged/lockable < 0.5 |
 
 - Orthonormalization falls back to an eigenvalue-based one when Cholesky fails, and reports how many vectors were dropped.
 - After a loss of rank the block is filled up with new independent vectors, orthogonalized with S, and H and S are applied to them. Otherwise start vectors that span an

@@ -71,7 +71,8 @@ From the [public specification](https://esl.cecam.org/en/data/paw-xml/) (version
 | \\( Q^l\_{ij}(r) \\) or \\( g\_l(r),\Delta\_{ijL} \\) | — | yes | yes |
 | \\( \phi\_i,\tilde\phi\_i \\), all-electron core | — | — | yes |
 | Convention (augmented or separate) | — | augmented | from the format |
-| Label of the functional, start density and orbitals | yes | yes | yes |
+| Label of the functional, start density | yes | yes | yes |
+| Start orbitals | optional | optional | optional |
 
 - Hartree units, true radial functions (not multiplied by r), real spherical harmonics in the [common order](../../../conventions/notation.md).
 - The functional of the file must be the one used in the calculation; a difference is an error unless the user overrides it.

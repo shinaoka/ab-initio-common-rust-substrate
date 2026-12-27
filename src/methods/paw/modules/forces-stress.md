@@ -31,7 +31,8 @@ The atomic functions are the transforms without the phase, not divided by the ce
 
 ## Stress
 
-\\( \sigma\_{\alpha\beta}=\Omega^{-1}\\,\partial E/\partial\epsilon\_{\alpha\beta} \\) at fixed coefficients \\( c\_{n\mathbf G} \\). The terms, as in SIRIUS (`geometry/stress.cpp`):
+\\( \sigma\_{\alpha\beta}=\Omega^{-1}\\,\partial E/\partial\epsilon\_{\alpha\beta} \\) for the total free energy E of the converged states. At a stationary point it equals the derivative of the constrained
+functional \\( E-\sum\_nf\_n\varepsilon\_n(\langle\tilde\psi\_n|\tilde S|\tilde\psi\_n\rangle-1) \\) at fixed coefficients \\( c\_{n\mathbf G} \\), occupations and eigenvalues; the derivative of E alone at fixed coefficients lacks the term of the overlap. The terms, as in SIRIUS (`geometry/stress.cpp`):
 
 | Term | Origin |
 |---|---|
