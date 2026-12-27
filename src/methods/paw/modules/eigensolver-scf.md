@@ -5,6 +5,8 @@
 Lowest \\( N\_b \\) solutions of \\( H\Psi=S\Psi\varepsilon \\). The structure follows SIRIUS (`hamiltonian/davidson.hpp`), which may be ported.
 
 1. Start with \\( \Phi=\Psi \\) from the last SCF step (first step: atomic orbitals of the datasets, if any, plus random vectors). Compute \\( H\Phi \\), \\( S\Phi \\).
+   When states are carried over to a changed H, add some bands above the wanted ones and a few random vectors: exact eigenvectors of the old symmetry have zero residuals, and without
+   other directions a state that has come down from above is never found.
 2. S-orthonormalize Φ (Cholesky of \\( \Phi^\dagger S\Phi \\)); solve the subspace problem \\( (\Phi^\dagger H\Phi)Z=Z\varepsilon \\).
 3. Residuals \\( R=H\Phi Z-S\Phi Z\varepsilon \\), only for bands that are not converged.
 4. Precondition, normalize:

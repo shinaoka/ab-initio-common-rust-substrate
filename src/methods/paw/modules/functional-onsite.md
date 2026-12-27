@@ -102,7 +102,7 @@ $$
 | \\( D^0\_{ij} \\) | \\( D^{ion}\_{ij} \\) | 0 |
 
 The derivative is that of the whole \\( \Delta E\_a \\). It does not vanish at \\( \rho=0 \\): the all-electron and the pseudo XC terms are evaluated on different
-frozen cores. In the separate form \\( \Delta E\_a \\) also contains the linear terms \\( \Delta T\_{ij} \\) and \\( -\int\bar v\tilde\phi\_i\tilde\phi\_j \\), which enter through B below. Using \\( V\_{eff} \\) where \\( V\_Q=V\_H \\) is needed, or the reverse, gives a
+frozen cores. In the separate form \\( \Delta E\_a \\) also contains the linear terms \\( \Delta T\_{ij} \\) and \\( -\int\bar v\tilde\phi\_i\tilde\phi\_j \\), which are added to B below. Using \\( V\_{eff} \\) where \\( V\_Q=V\_H \\) is needed, or the reverse, gives a
 Hamiltonian that is not the derivative of the energy. Test it with finite differences for each convention.
 
 ## Collinear spin
@@ -148,7 +148,7 @@ $$
 - With packed pairs (off-diagonal pairs counted twice) C is a symmetric matrix. For 18 projectors it is 171 × 171, shared by all atoms of the
   species, so the Coulomb part for all atoms is one matrix product.
 - In the augmented form \\( A=0 \\) and \\( B=0 \\), because the Coulomb terms of core and nucleus are in \\( D^{ion} \\). XC keeps its core terms.
-- In the separate form B also takes \\( \Delta T\_{ij}-\int\bar v\tilde\phi\_i\tilde\phi\_j \\).
+- In the separate form a program may store \\( B^{Coul}\_{ij}+\Delta T\_{ij}-\int\bar v\tilde\phi\_i\tilde\phi\_j \\) in place of B, because all three are linear. The comparison with the Poisson solution uses \\( B^{Coul} \\) alone.
 - For magnetic systems the Coulomb part uses the total \\( \rho\_{ij} \\) only.
 
 XC is not polynomial. Evaluate \\( n\_L(r) \\), sum over L at the points of a Lebedev grid, call the functional on all points of all atoms
