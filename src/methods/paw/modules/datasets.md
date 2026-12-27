@@ -64,7 +64,10 @@ From the [public specification](https://esl.cecam.org/en/data/paw-xml/) (version
 
 | Quantity | Norm-conserving | Ultrasoft | PAW |
 |---|---|---|---|
-| Projectors, \\( D^{ion}\_{ij} \\), local potential, smooth core | yes | yes | yes |
+| Projectors | yes | yes | yes |
+| \\( D^{ion}\_{ij} \\), ionic local potential | yes | yes | augmented convention only |
+| Zero potential \\( \bar v \\), kinetic differences \\( \Delta T\_{ij} \\) | — | — | separate convention only |
+| Smooth core | if present | if present | yes |
 | \\( Q^l\_{ij}(r) \\) or \\( g\_l(r),\Delta\_{ijL} \\) | — | yes | yes |
 | \\( \phi\_i,\tilde\phi\_i \\), all-electron core | — | — | yes |
 | Convention (augmented or separate) | — | augmented | from the format |

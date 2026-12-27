@@ -131,8 +131,15 @@ $$
 $$
 
 $$
-C\_{ijkl}=\frac12\sum\_L\frac{4\pi}{2l+1}G\_{ijL}G\_{klL}\Big[R^l(\phi\_i\phi\_j,\phi\_k\phi\_l)-R^l(\tilde\phi\_i\tilde\phi\_j+Q^l\_{ij},\ \tilde\phi\_k\tilde\phi\_l+Q^l\_{kl})\Big]
+C\_{ijkl}=\frac12\sum\_L\frac{4\pi}{2l+1}\Big[R^l(p\_{ijL},p\_{klL})-R^l(\tilde p\_{ijL},\tilde p\_{klL})\Big],\qquad
+p\_{ijL}=G\_{ijL}\\,\phi\_i\phi\_j
 $$
+
+$$
+\tilde p\_{ijL}=\begin{cases}G\_{ijL}\\,(\tilde\phi\_i\tilde\phi\_j+Q^l\_{ij})&\text{augmented}\\\\ G\_{ijL}\\,\tilde\phi\_i\tilde\phi\_j+\Delta\_{ijL}\\,g\_l&\text{separate}\end{cases}
+$$
+
+(\\( \Delta\_{ijL} \\) already contains \\( G\_{ijL} \\).)
 
 $$
 R^l(f,g)=\iint\frac{r\_<^{l}}{r\_>^{l+1}}f(r)g(r')\\,r^2r'^2\\,dr\\,dr'
@@ -157,6 +164,7 @@ the discrete energy sum, so that energy and D agree to rounding and not only to 
 
 ## Tests
 
+- Coulomb energy from A, B, C against a direct radial Poisson solution, with pairs of l > 0. Derivatives alone do not detect a wrong angular factor.
 - Finite differences: \\( \partial E/\partial\rho\_{ij} \\) for Coulomb and XC, every functional, both conventions, spin-polarized; also near \\( \rho=0 \\) with different
   all-electron and pseudo cores.
 - \\( \tilde H\tilde\psi \\) is the derivative of the full energy (done for synthetic data in the script).

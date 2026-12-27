@@ -10,7 +10,8 @@ $$
 - Wavefunction sphere: \\( |\mathbf k+\mathbf G|^2/2\le E\_{wfc} \\). Density sphere: \\( |\mathbf G|^2/2\le E\_{\rho} \\), at least \\( 4E\_{wfc} \\); more for augmentation charges.
 - Two FFT boxes. The coarse box holds products of two wavefunctions, the dense box holds the density sphere. \\( V\_{eff} \\) is brought to the coarse
   box by dropping Fourier components, and the smooth density goes to the dense box by zero padding. The two steps are adjoint to each other.
-- Unpaired Nyquist components of real fields are set to zero. Otherwise a translated field is not real.
+- On even grids all components in the Nyquist planes (any index equal to N/2) are zero, in fields and in their adjoints, or the grid is chosen so that the sphere does not reach them. Removing only the
+  self-conjugate points is not enough: (N/2, 1, 0) and (N/2, −1, 0) get the same phase under a translation and the field is no longer real.
 
 ## Atomic quantities in reciprocal space [Public]
 
@@ -66,7 +67,7 @@ $$
 V\_H(\mathbf G)=\frac{4\pi n\_{\mathbf G}}{G^2}\ (\mathbf G\ne0),\qquad E\_H=\frac{\Omega}{2}\sum\_{\mathbf G\ne0}\frac{4\pi|n\_{\mathbf G}|^2}{G^2}
 $$
 
-The cell is neutral. Dropping \\( \mathbf G=0 \\) in \\( E\_H \\), using \\( V\_{loc}(0) \\) above and the Ewald sum with background belong together. Charged cells need a stated
+The following holds for the augmented form; in the separate form \\( \tilde\rho \\) is neutral by itself and there is no Ewald sum. The cell is neutral. Dropping \\( \mathbf G=0 \\) in \\( E\_H \\), using \\( V\_{loc}(0) \\) above and the Ewald sum with background belong together. Charged cells need a stated
 convention for all three and are not covered. [Open]
 
 XC on the dense box with functionals from xcx. For GGA use the discrete adjoint of the gradient, so that the potential is the exact derivative
@@ -75,5 +76,6 @@ of the discrete energy. [Open]: density and gradient thresholds that match QE.
 ## Tests
 
 - Dense H and S matrices of a small cell equal the block application; both are Hermitian; S is positive.
-- \\( \int n=N\_{el} \\) with the augmentation charge; translation of all atoms leaves the energy unchanged up to the XC grid error.
+- Electron number in both forms: \\( \int n\_v+\sum\_{a,ij}\rho^a\_{ij}q^a\_{ij}=N\_{el} \\). Augmented: \\( \int n=N\_{el} \\). Separate: \\( \int\tilde\rho=0 \\).
+- Translation of all atoms leaves the energy unchanged up to the XC grid error.
 - Adjointness: \\( \langle V,\ \text{augment}(\rho)\rangle=\langle\text{adjoint}(V),\ \rho\rangle \\) to rounding.
