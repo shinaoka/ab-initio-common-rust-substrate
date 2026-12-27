@@ -28,7 +28,7 @@ $$
 - Orthonormalization falls back to an eigenvalue-based one when Cholesky fails, and reports how many vectors were dropped.
 - H Φ and S Φ are rotated together with Φ, never recomputed. This is why H and S are applied only to the new vectors.
 - The solver returns the residual norm per band and never reports an unconverged band as converged.
-- Later: a solver without a growing subspace (Chebyshev filter or RMM-DIIS) for large cells, behind the same operator trait.
+- Later: a solver without a growing subspace (Chebyshev filter or RMM-DIIS) for large cells.
 
 ## Occupations
 
@@ -65,8 +65,8 @@ n, ρ_ij  →  V_eff, D_ij  →  Davidson for all k  →  μ, f  →  n', ρ'_ij
    └───────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-`scf::step(state) -> (state, report)` is a function without hidden state, so a caller can drive the loop, change the mixing or stop. The state can be
-written and read back; a restart reproduces the uninterrupted run. After a structure step the density is extrapolated by the change of the superposed atomic densities.
+The state of the iteration is the mixed vector, the wavefunctions and the history of the mixer. A restart from a saved state must reproduce the
+uninterrupted run. After a structure step the density is extrapolated by the change of the superposed atomic densities.
 
 Non-self-consistent runs (bands, dense meshes for Wannier functions) use the same solver at fixed \\( V\_{eff} \\) and D.
 
@@ -74,5 +74,5 @@ Non-self-consistent runs (bands, dense meshes for Wannier functions) use the sam
 
 - Davidson against dense diagonalization: random Hermitian pencils, clustered and degenerate eigenvalues, more bands than independent start vectors.
 - Energy from the band sum equals the direct sum at convergence.
-- The converged energy does not depend on mixing, start vectors, number of ranks or f32 start.
+- The converged energy does not depend on mixing, start vectors or a single-precision start.
 - Si, Al, Fe (magnetic), MgO: energies against QE.

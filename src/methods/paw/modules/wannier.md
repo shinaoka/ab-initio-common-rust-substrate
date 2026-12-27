@@ -1,14 +1,14 @@
 # Wannier functions
 
 Maximally localized Wannier functions (MLWF) from PAW states. The localization itself does not depend on the basis and is specified in the
-[LCAO chapter](../../lcao-openmx/modules/wannier-unfolding.md); it is one crate for both families. This chapter adds what
+[LCAO chapter](../../lcao-openmx/modules/wannier-unfolding.md). This chapter adds what
 plane waves and PAW need.
 
 ## Steps
 
 1. SCF, then a non-self-consistent run on a uniform mesh of k points with enough empty bands.
-2. Overlaps \\( M(\mathbf k,\mathbf b) \\) and initial projections \\( A(\mathbf k) \\) (`wannier-pw`).
-3. Disentanglement and localization: M, A, ε → U (`wannier`).
+2. Overlaps \\( M(\mathbf k,\mathbf b) \\) and initial projections \\( A(\mathbf k) \\).
+3. Disentanglement and localization: M, A, ε → U.
 4. Hamiltonian in the Wannier basis, interpolated bands, centers and spreads, files.
 
 ## Overlaps with PAW [Public]
@@ -29,7 +29,7 @@ $$
 - If \\( \mathbf k+\mathbf b \\) leaves the mesh by a reciprocal vector \\( \mathbf G\_0 \\), shift the coefficients:
   \\( c\_{\mathbf k'+\mathbf G\_0,\mathbf G}=c\_{\mathbf k',\mathbf G+\mathbf G\_0} \\). P does not change.
 - \\( Q\_{ij}(\mathbf 0)=q\_{ij} \\). For ultrasoft data without partial waves use the transform of the augmentation function.
-- Computed as GEMM per pair (k, b). No FFT is needed.
+- One matrix product per pair (k, b). No FFT is needed.
 
 The partial-wave expansion, the limit \\( \mathbf b\to0 \\) and the change of M by \\( e^{-i\mathbf b\cdot\mathbf t} \\) under a translation of the crystal by t are checked in
 `tools/check_paw_design.py`.
@@ -48,13 +48,11 @@ $$
 
 SCDM selects real-space points from the smooth functions; the phases are only a start, so the on-site part may be left out there.
 
-## Localization solver [Design]
+## Localization
 
 - Disentanglement by Souza–Marzari–Vanderbilt, then minimization of the gauge-dependent spread by conjugate gradients or L-BFGS on unitary matrices.
   Wannier.jl (MIT) may be read and ported; Wannier90 (LGPL-2.1) serves as a black-box reference.
-- All k points are updated as one batch of small matrices `[band, wannier, k]`. The cost is small compared to the band calculation; the solver runs on CPU.
-- Returns spreads, centers, gradient norm and a converged flag.
-- Accepts and writes `.mmn`, `.amn`, `.eig`, so that each step can be exchanged with Wannier90.
+- Convergence is judged by the gradient norm, not only by the change of the spread.
 
 ## Symmetry
 

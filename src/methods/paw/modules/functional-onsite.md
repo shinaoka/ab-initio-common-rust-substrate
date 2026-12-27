@@ -1,8 +1,19 @@
 # Energy functional and on-site terms
 
 The equations are the standard ones of Blöchl (PRB **50**, 17953) and Kresse–Joubert (PRB **59**, 1758) [Public].
-Norm-conserving and ultrasoft pseudopotentials are the cases with parts missing.
 Checked by `tools/check_paw_design.py`.
+
+## One formulation
+
+All three kinds of datasets use the same energy, H and S. Terms that a dataset does not have are absent:
+
+| Kind | q (overlap) | Augmentation charge | \\( \Delta E\_a \\) |
+|---|---|---|---|
+| Norm-conserving | 0, so S = 1 | none | none |
+| Ultrasoft | yes | yes | none |
+| PAW | yes | yes | yes |
+
+Species of different kinds may be mixed in one calculation. If all species are norm-conserving, the eigenproblem is an ordinary one.
 
 ## Notation
 
@@ -92,7 +103,7 @@ $$
 \\( \Delta E^{(2)} \\) is the part of \\( \Delta E \\) beyond linear order. Using \\( V\_{eff} \\) where \\( V\_Q=V\_H \\) is needed, or the reverse, gives a
 Hamiltonian that is not the derivative of the energy. Test it with finite differences for each convention.
 
-## On-site evaluation [Design]
+## On-site evaluation
 
 SIRIUS builds \\( n^1 \\) and \\( \tilde n^1 \\) on the radial mesh and solves the radial Poisson equation for each atom in each step. The Coulomb part is
 quadratic in \\( \rho\_{ij} \\), so compute its coefficients once per species:
@@ -111,7 +122,7 @@ R^l(f,g)=\iint\frac{r\_<^{l}}{r\_>^{l+1}}f(r)g(r')\\,r^2r'^2\\,dr\\,dr'
 $$
 
 - With packed pairs (off-diagonal pairs counted twice) C is a symmetric matrix. For 18 projectors it is 171 × 171, shared by all atoms of the
-  species, so the Coulomb part for all atoms is one GEMM.
+  species, so the Coulomb part for all atoms is one matrix product.
 - In the augmented form \\( A=0 \\) and \\( B=0 \\), because core and nucleus are in \\( D^{ion} \\).
 - For magnetic systems the Coulomb part uses the total \\( \rho\_{ij} \\) only.
 

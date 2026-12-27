@@ -1,6 +1,6 @@
 # Hamiltonian and density
 
-## Fourier conventions [Design]
+## Fourier conventions
 
 $$
 \tilde\psi\_{n\mathbf k}(\mathbf r)=\frac{1}{\sqrt\Omega}\sum\_{\mathbf G}c\_{n\mathbf G}e^{i(\mathbf k+\mathbf G)\cdot\mathbf r},\qquad
@@ -37,9 +37,9 @@ it at the level of the target accuracy.
 
 For a block of bands Ψ (matrix `[G, band]`), with projector matrix B:
 
-1. \\( P=B^\dagger\Psi \\) (one GEMM per chunk of projectors; sum over ranks).
-2. \\( H\Psi \mathrel{+}= B(DP) \\), \\( S\Psi=\Psi+B(qP) \\). D and q are block diagonal in atoms: batched small products, then one GEMM.
-3. For each band batch: scatter to the coarse box, inverse FFT, multiply by \\( V\_{eff} \\), FFT, gather. Add \\( \tfrac12|\mathbf k+\mathbf G|^2\Psi \\).
+1. \\( P=B^\dagger\Psi \\) (matrix product).
+2. \\( H\Psi \mathrel{+}= B(DP) \\), \\( S\Psi=\Psi+B(qP) \\). D and q are block diagonal in atoms.
+3. For each band: scatter to the coarse box, inverse FFT, multiply by \\( V\_{eff} \\), FFT, gather. Add \\( \tfrac12|\mathbf k+\mathbf G|^2\Psi \\).
 
 P is computed once and used for both H and S, as in `apply_non_local_D_Q` of SIRIUS. For spinors D is a 2 × 2 block in spin and \\( V\_{eff} \\) has four components.
 
@@ -50,8 +50,8 @@ $$
 n\_{\mathbf G}=\tilde n\_{\mathbf G}+\frac1\Omega\sum\_a e^{-i\mathbf G\cdot\mathbf R\_a}\sum\_{ij}\rho^a\_{ij}Q\_{ij}(\mathbf G)
 $$
 
-- The smooth part is accumulated in real space on the coarse box, in the same band batches as H.
-- The augmentation part: for each species first the GEMM \\( \sum\_a\rho^a\_{ij}e^{-i\mathbf G\cdot\mathbf R\_a} \\) over atoms, then the contraction with \\( Q\_{ij}(\mathbf G) \\)
+- The smooth part is accumulated in real space on the coarse box.
+- The augmentation part: for each species first the matrix product \\( \sum\_a\rho^a\_{ij}e^{-i\mathbf G\cdot\mathbf R\_a} \\) over atoms, then the contraction with \\( Q\_{ij}(\mathbf G) \\)
   (as in `generate_rho_aug`). With shape functions the pair index is first reduced to L.
 - The adjoint operation gives the D matrix: \\( \int V Q^a\_{ij}=\sum\_{\mathbf G}V^{\*}\_{\mathbf G}Q\_{ij}(\mathbf G)e^{-i\mathbf G\cdot\mathbf R\_a} \\).
 - Symmetrize both \\( n\_{\mathbf G} \\) and \\( \rho^a\_{ij} \\) when only the irreducible k points are used.
@@ -70,4 +70,3 @@ of the discrete energy. [Open]: density and gradient thresholds that match QE.
 - Dense H and S matrices of a small cell equal the block application; both are Hermitian; S is positive.
 - \\( \int n=N\_{el} \\) with the augmentation charge; translation of all atoms leaves the energy unchanged up to the XC grid error.
 - Adjointness: \\( \langle V,\ \text{augment}(\rho)\rangle=\langle\text{adjoint}(V),\ \rho\rangle \\) to rounding.
-- One, two and four ranks give the same block result; so do CPU and GPU, within rounding.

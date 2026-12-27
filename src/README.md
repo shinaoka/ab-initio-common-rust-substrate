@@ -30,7 +30,7 @@ Three method families share one substrate, but each keeps its own internals and 
 | Method family | Basis | Role | Status |
 |---|---|---|---|
 | [LCAO (OpenMX-style)](methods/lcao-openmx/README.md) | Numerical pseudo-atomic orbitals, norm-conserving pseudopotentials | H(R)/S(R)-centric electronic structure; data source and downstream solver for ML Hamiltonians; large systems, O(N), NEGF | Specification drafted (18 chapters) |
-| [PAW](methods/paw/README.md) | Plane waves + projector augmentation | High-throughput, accurate total energies and forces (e.g. training data for ML potentials), Wannier functions | Implementation notes, first draft |
+| [PAW](methods/paw/README.md) | Plane waves + projector augmentation | High-throughput, accurate total energies and forces (e.g. training data for ML potentials), Wannier functions | Formulation, first draft |
 | [FLAPW](methods/flapw/README.md) | Linearized augmented plane waves, all-electron | All-electron reference within the same framework; core-level, hyperfine, magnetism | Scoping |
 
 The substrate is **a set of libraries, not a framework**: shared leaf components

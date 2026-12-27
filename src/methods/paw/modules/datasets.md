@@ -1,6 +1,6 @@
 # Datasets
 
-Reads standard pseudopotential files into one internal form. Everything after this module is independent of
+What the standard pseudopotential files contain and how it maps to the quantities of the formulation. After this step nothing depends on
 the file format.
 
 ## Formats [Design]
@@ -11,9 +11,6 @@ the file format.
 | PAW-XML | PAW | GPAW setups, JTH tables | second |
 | psp8 | norm-conserving (ONCV) | PseudoDojo | second |
 | UPF v1 | the same as v2, older syntax | old QE files | third |
-
-The crate [`upf`](https://crates.io/crates/upf) (0.1.1, MIT/Apache-2.0) already parses UPF text into typed structures.
-[Open]: test it on pslibrary files before writing a parser of our own.
 
 ## UPF conventions [Convention]
 
@@ -58,26 +55,19 @@ From the [public specification](https://esl.cecam.org/en/data/paw-xml/) (version
 - [Open]: the text does not say whether partial waves are stored as \\( \phi \\) or \\( r\phi \\). Decide with
   \\( \langle\tilde p\_i|\tilde\phi\_j\rangle=\delta\_{ij} \\) when reading.
 
-## Internal form [Design]
+## Quantities needed by the formulation
 
-```rust
-pub struct Species {
-    pub symbol: String, pub z: f64, pub z_valence: f64,
-    pub grid: RadialGrid,               // r and dr/di, no assumption on the formula
-    pub projectors: Vec<Channel>,       // l, optional j, radial function
-    pub local: LocalPart,               // Ionic { v_loc } | Zero { v_bar }
-    pub core: CoreDensity,              // smooth, and all-electron for PAW
-    pub augmentation: Augmentation,     // None | Pairwise { q_ijl } | Shape { g_l, delta_ijl }
-    pub paw: Option<PartialWaves>,      // phi, phi~, bare matrix, constants
-    pub convention: Convention,         // Augmented | Separate (functional-onsite.md)
-    pub xc: XcLabel, pub atomic_guess: AtomicGuess, pub provenance: Provenance,
-}
-```
+| Quantity | Norm-conserving | Ultrasoft | PAW |
+|---|---|---|---|
+| Projectors, \\( D^{ion}\_{ij} \\), local potential, smooth core | yes | yes | yes |
+| \\( Q^l\_{ij}(r) \\) or \\( g\_l(r),\Delta\_{ijL} \\) | — | yes | yes |
+| \\( \phi\_i,\tilde\phi\_i \\), all-electron core | — | — | yes |
+| Convention (augmented or separate) | — | augmented | from the format |
+| Label of the functional, start density and orbitals | yes | yes | yes |
 
-- Hartree units, true radial functions, real spherical harmonics in the [common order](../../../conventions/notation.md).
-- `Shape` is kept separate from `Pairwise` for speed: one function per L instead of one per projector pair.
-- The functional of the file is compared with the requested one; a difference is an error unless overridden.
-- `provenance` holds the file hash, and goes into every output.
+- Hartree units, true radial functions (not multiplied by r), real spherical harmonics in the [common order](../../../conventions/notation.md).
+- The functional of the file must be the one used in the calculation; a difference is an error unless the user overrides it.
+- Results carry the identity (hash) of the file.
 
 ## Licences
 

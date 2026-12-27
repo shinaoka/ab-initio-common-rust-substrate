@@ -53,7 +53,7 @@ Hamiltonian storage and forces. Shared code is extracted only when real duplicat
 | Part | Status |
 |---|---|
 | LCAO (OpenMX-style) | 18 specification chapters drafted and AI-reviewed; implementation not started |
-| PAW | Implementation notes, first draft: design, datasets, SCF, forces, Wannier functions |
+| PAW | Formulation, first draft: datasets, functional, SCF, forces, Wannier functions |
 | FLAPW | Scoping notes and prior-art survey (SIRIUS, FLEUR, dftatom, ...) |
 | Rust implementation | sphaira-rs (LCAO); design in [`data-structures`](src/methods/lcao-openmx/design/data-structures.md), repository to be created |
 
