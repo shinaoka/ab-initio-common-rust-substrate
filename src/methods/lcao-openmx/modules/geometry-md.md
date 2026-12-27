@@ -863,8 +863,9 @@ The columns required for compatibility with a reimplementation are as follows. T
 
 Since the existing implementation has no path for "supplying forces externally", the comparison fixtures are built by running a small system including SCF for 2–3 steps,
 recording the coordinates, forces, and stress of each step (`.md`, `.out`), and reproducing the one-step update from them.
-[Convention] `.md` prints coordinates and forces with only 5 decimals, which is too coarse for the tolerances above. Use the last structure in `.out` instead,
-and obtain a sequence of steps by repeating the run with `MD.maxIter` = 1, 2, 3, … .
+[Convention] `.md` prints coordinates and forces with only 5 decimals, and `.out` prints coordinates (Å) with 5 but forces with 12 decimals.
+For the tolerances above, take the coordinates and lattice vectors from `System.Name.dat#` (14 decimals or more) and the forces from `.out`,
+and obtain a sequence of steps by repeating the run with `MD.maxIter` = 1, 2, 3, …: at the last step the coordinates are not updated (section 1), so the two files belong to the same structure.
 
 ## [Open]
 
