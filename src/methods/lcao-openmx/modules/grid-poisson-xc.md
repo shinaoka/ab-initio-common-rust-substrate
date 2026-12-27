@@ -303,7 +303,7 @@ Only for `GGA-PBE` is the test made on the valence density before adding PCC. [D
 otherwise it suffices to confirm by tests that the difference in thresholds affects only points with densities of order \\( 10^{-14} \\) bohr⁻³.
 
 **Bound on \\( \zeta \\) in `LSDA-PW` and `GGA-PBE`** [Design]. The condition \\( \zeta < -1 \\) in the table is what the reference does (checked at 63b4e23; bug report 12 in the [list of sources](../sources/index.md#bug-reports-not-for-implementers)).
-It breaks the symmetry between up and down where \\( \zeta < -0.99 \\). Use it only to compare with the reference. The default is symmetric, \\( \zeta \to \max(-\zeta\_{\max},\min(\zeta,\zeta\_{\max})) \\) with \\( \zeta\_{\max} = 0.99 \\),
+It breaks the symmetry between up and down where \\( \zeta < -0.99 \\). Use it only to compare with the reference. The default is symmetric, \\( \zeta \to \max(-\zeta\_{\max},\min(\zeta,\zeta\_{\max})) \\) with \\( \zeta\_{\max} = 0.999999 \\),
 and where the bound acts the \\( \zeta \\)-derivative term of the potential is dropped, so that the potential is the derivative of the computed energy.
 
 The bound 0.99 is not only a guard against division by zero; it changes the energy of fully polarized regions, because the formulas are finite at \\( \zeta = \pm1 \\).
@@ -317,7 +317,8 @@ Change of the self-consistent `Utot` relative to \\( \zeta\_{\max} = 1 \\), in m
 | 0.999999 | −0.000 | +0.001 | 0.000 | +0.000 |
 
 All these runs converged in 10 to 14 iterations. In the reference, `GGA-PBE` without any bound did not converge for a square of four H atoms with alternating spins, while a symmetric bound of 0.999999 did.
-[Open] Whether the default \\( \zeta\_{\max} \\) should move closer to 1 (candidate: 0.999999). Comparison with the reference needs 0.99.
+The default is therefore 0.999999 (decided 2026-12-27). \\( \zeta\_{\max} \\) is a parameter; the comparison with the reference uses its asymmetric rule with 0.99.
+[Open] The convergence of antiferromagnetic and transition-metal systems with the new default has not been compared with 0.99 yet.
 
 ### 4.4 XC energy and potential on the grid [Public]
 
