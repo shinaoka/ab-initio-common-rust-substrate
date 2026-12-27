@@ -100,7 +100,7 @@ impl OnsiteKernel {
 
 /// The only thing the eigensolver knows about the physics.
 pub trait BlockOperator {
-    /// hpsi = H psi and spsi = S psi for a block of bands.
+    /// hpsi = H psi and spsi = S psi for a block of bands of one or more k points.
     fn apply(&mut self, psi: BandBlock, hpsi: BandBlockMut, spsi: BandBlockMut) -> Result<()>;
     fn precondition(&self, eps: &[f64], res: BandBlockMut) -> Result<()>;
 }
@@ -118,11 +118,13 @@ The dependency graph gives the order. All crates of a wave can be written in par
 
 | Wave | Crates | Done when |
 |---|---|---|
-| 0 | FFT + projector spike on one GPU | time per H application measured against SIRIUS; layouts fixed |
+| 0 | FFT and projector prototype, CPU first, then one GPU | FFT variants and the time per H application measured; layouts fixed |
 | 1 | `radial`, `dataset`, `lattice`, `pw-grid`, `eigen`, `mixing`, `wannier` | unit tests and synthetic checks pass |
 | 2 | `onsite`, `projectors`, `potential`, `density`, `hamiltonian` | component values agree with SIRIUS |
 | 3 | `scf`, `forces`, `cli` | energies agree with QE; forces and stress agree with finite differences |
 | 4 | `bands`, `wannier-pw`, `relax` | spreads agree with Wannier90 run on QE output |
-| 5 | multi-GPU tuning, spin-orbit, DFT+U, hybrids | gates of [Performance](performance.md) |
+| 5 | spin-orbit, DFT+U, hybrids | gates of [Performance](performance.md) |
+| Last, if needed | several GPUs: pencil-rs on device buffers | scaling measured against one GPU |
 
-Wave 0 comes first because the layouts decide the speed and are expensive to change later.
+Waves 0 and 1 start together: the crates of wave 1 do not depend on the wavefunction layout, except `pw-grid` and `eigen`, which wait for it.
+The CPU version of each kernel comes first and is the reference for the GPU version.

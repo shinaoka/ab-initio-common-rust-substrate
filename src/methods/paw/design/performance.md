@@ -1,5 +1,17 @@
 # Performance [Design]
 
+## Targets
+
+| Order | Target | Parallelism |
+|---|---|---|
+| 1 | CPU, one node and several nodes | threads (threadteam) and MPI |
+| 2 | One GPU | the whole calculation on one device, one process |
+| Last, if needed | Several GPUs in one calculation | MPI, with GPU support added to pencil-rs |
+
+The main use is many small calculations. A machine with several GPUs then runs one calculation per GPU, which needs no
+communication between devices. Layouts are chosen for the first two targets from the start; kernels are written for the CPU first.
+Large systems on several GPUs come last. They reuse the distribution over ranks below, with device buffers in the exchanges.
+
 ## Where the time goes
 
 With \\( N\_b \\) bands, \\( N\_G \\) plane waves, \\( N\_p \\) projectors and \\( N \\) FFT points per k point:
@@ -20,58 +32,66 @@ FFTs dominate small cells, GEMM and the eigensolver large ones. Everything else 
 
 - Wavefunctions: `[G, band]`, column-major, complex; one block per k point and spin. Spinors: `[G, 2, band]`.
 - Projectors: `[G, projector]` in chunks of atoms, as in SIRIUS, to bound the memory.
-- Dense-grid fields: real, distributed over ranks as a pencil-rs array.
+- Dense-grid fields: real; distributed over ranks as a pencil-rs array in MPI runs.
 - On-site data: `[pair, spin, atom]`, grouped by species, so that all atoms of a species form one batch.
 
-GEMM wants G distributed; the FFT wants whole bands. SIRIUS switches between the two with an all-to-all
-(`Wave_functions_fft`). Keep this idea, with the exchange planned once per k point.
+### Batches over k points
 
-## Distribution
+For small cells one k point does not fill a GPU. The number of plane waves differs between k points, but the FFT box does not.
+Therefore blocks of several k points use padded arrays `[G_max, band, k]`, with the true length of each k point kept beside them:
+
+- FFT: any set of (band, k) pairs forms one batch. Each k point has its own map from the sphere to the box.
+- GEMM: rows beyond the true length are zero, so inner products are unchanged. The padding costs the spread of the sphere sizes.
+- Davidson: the k points of a block advance together. A converged k point leaves the block.
+- Subspace problems: a batch of matrices of equal size. [Open]: speed of batched Hermitian eigensolvers on CUDA for sizes of 20–200.
+
+A block of one k point is the ordinary case, so the interfaces take blocks everywhere. On CPUs k points are distributed over ranks and
+threads instead, and the block size is normally one.
+
+## CPU
+
+- Thread the bands, not the inside of one FFT, as long as there are at least as many bands as threads. For fewer bands, thread the FFT.
+- One rank per NUMA domain. Work arrays are first touched by the threads that use them.
+- FFTs work on small batches of bands that fit in the cache; the batch size is a tuning parameter.
+- One thread team for FFT, GEMM and pointwise loops. Libraries do not start their own threads.
+
+## Distribution over ranks (CPU)
 
 1. k points and spins over groups of ranks. Little communication; always used first.
-2. Bands within a group for the FFT, G columns within a group for GEMM.
+2. Bands within a group for the FFT, G columns within a group for GEMM. The switch is an all-to-all, planned once per k point,
+   as in `Wave_functions_fft` of SIRIUS.
 3. The dense grid over all ranks of a group.
 4. On-site atoms over all ranks.
 
-With one GPU per k group there is no communication inside H and S.
-
 ## Distributed FFT: pencil-rs
 
-[pencil-rs](https://github.com/tensor4all/pencil-rs) provides the distributed FFT. Two uses differ:
+[pencil-rs](https://github.com/tensor4all/pencil-rs) provides the distributed FFT on CPUs. For the **dense grid** (density, Hartree, GGA
+gradients) `MpiFftPlan` with `rfftn` can be used as it is.
 
-- **Dense grid** (density, Hartree, GGA gradients): full real-to-complex 3D transforms. `MpiFftPlan` with
-  `rfftn` does this today on CPUs.
-- **Wavefunctions**: only a sphere of coefficients is nonzero. For a box that holds products of two
-  wavefunctions exactly, the sphere radius is 1/4 of the box edge. Counting one-dimensional transforms:
+For **wavefunctions** only a sphere of coefficients is nonzero. For a box that holds products of two wavefunctions exactly, the sphere radius is
+1/4 of the box edge. There are three candidates:
 
-| | full box | sphere |
-|---|---|---|
-| columns transformed along z | 1 | \\( \pi/16 \approx 0.20 \\) |
-| along y | 1 | 1/2 |
-| along x | 1 | 1 |
-| 1D transforms in total | 3 | 1.70 (57 %) |
-| data exchanged between ranks (after z) | 1 | 0.20 |
+| | whole FFTs of distributed bands | full box, pencil-rs | sphere columns only |
+|---|---|---|---|
+| Exchange per transform | the sphere, once | the box, once per change of axis | \\( \pi/16 \approx 0.20 \\) of the box, once |
+| 1D transforms (full box = 1) | 0.57 with skipping of zero columns | 1 | 0.57 |
+| Scales to more ranks than bands | no | yes | yes, up to the number of planes |
+| State | local FFT; zero columns to be added | available | missing |
 
-These are operation counts, not timings. SpFFT (BSD-3), used by SIRIUS, works this way. pencil-rs has no such
-plan at present (checked at `dev` be9dd36). It should get one:
+The numbers are operation counts, not timings. Latency, message sizes and cache use can reverse the order. **Wave 0 measures all three**
+for small and large boxes and rank counts; the result decides whether a sphere plan is written. If it is, it belongs in pencil-rs, because it needs only a set of
+columns and no physics. The first candidate also defines the single-node and the GPU case.
 
-> `SphereFftPlan`: input = columns of a sphere, balanced over ranks; 1D transforms along z; one all-to-all of
-> the nonzero columns; 2D transforms in planes; batch over bands; and the reverse direction with truncation.
+## One GPU
 
-The plan belongs in pencil-rs because it needs only a set of columns, no physics. The single-rank version of
-the same plan is what H uses when bands are distributed instead of planes.
-
-## GPU
-
-- Everything from ψ to H ψ, S ψ, residuals and subspace matrices stays on the device. Host copies happen
-  only for the dense eigensolver fallback, I/O and MPI without GPU support.
-- **Batch the FFT over bands.** In `Local_operator::apply_h` SIRIUS transforms one band at a time. cuFFT accepts
-  batches; the batch size is chosen from the free memory. The gain is to be measured in wave 0, not assumed.
+- Everything from ψ to H ψ, S ψ, residuals, subspace matrices and density stays on the device. Host copies happen only for I/O and
+  for steps shown to be faster on the CPU.
+- **Batch the FFT over bands and k points.** In `Local_operator::apply_h` SIRIUS transforms one band at a time. cuFFT accepts
+  batches; the batch size is chosen from the free memory. The gain is to be measured.
 - Multiply by the potential, scatter and gather are small fused kernels, not chains of tensor operations.
 - Projector blocks are generated on the device from radial tables, phases and harmonics. They are stored when
   memory allows and regenerated otherwise.
-- Real storage tricks at Γ (half sphere, two bands per FFT) are included from the start, because they change
-  the layouts.
+- Storage for Γ-only runs (half sphere, two bands per FFT) is included from the start, because it changes the layouts. It applies to the CPU too.
 
 ## Precision
 
@@ -83,16 +103,19 @@ over the real type.
 
 Same dataset, cutoffs, k points, convergence and hardware; the median of repeated runs is recorded.
 
-| Gate | Limit |
-|---|---|
-| Time of one application of H and S to a block | not above SIRIUS |
-| Time to a converged SCF | not above SIRIUS |
-| Peak device memory | not above 1.1 × SIRIUS |
-| Allocations inside the Davidson loop after warm-up | none |
+| Gate | CPU | One GPU |
+|---|---|---|
+| Time of one application of H and S to a block | not above SIRIUS and QE | not above SIRIUS |
+| Time to a converged SCF | not above SIRIUS and QE | not above SIRIUS |
+| Peak memory | not above 1.1 × SIRIUS | not above 1.1 × SIRIUS |
+| Allocations inside the Davidson loop after warm-up | none | none |
 
-Cases: Si (small, many k points), a transition-metal oxide (hard projectors), a metal slab, and a cell of several
-hundred atoms at Γ. SIRIUS and QE are run as unmodified programs. A change that breaks a gate is not merged
-without a recorded decision. Fast matrix-multiplication algorithms of Strassen type are not used.
+QE offers a timer for H as a whole, so the first row compares with QE by its own printed timings. SIRIUS and QE are run as unmodified programs, each with
+its best thread and rank settings.
+
+Cases: Si (small, many k points), Al or Cu (metal, dense k mesh), a transition-metal oxide (hard projectors), a slab, and a cell of several
+hundred atoms at Γ. A change that breaks a gate is not merged without a recorded decision. Fast matrix-multiplication algorithms of
+Strassen type are not used.
 
 ## What is missing below
 
@@ -102,10 +125,11 @@ Checked on 2026-12-28 (tenferro-rs fdb685c1d, tenferro-sci-rs 9f8f3f9, pencil-rs
 |---|---|---|
 | Batched FFT, GEMM, Cholesky, eigh on CUDA (c64, f64) | available | tenferro, tenferro-fft |
 | Writing into caller buffers | GEMM yes; other operations in progress ([tenferro-rs#3349](https://github.com/tensor4all/tenferro-rs/issues/3349)) | tenferro |
-| Sphere FFT, batched, local and distributed | missing | pencil-rs, tenferro-fft |
-| GPU buffers in the distributed FFT | missing | pencil-rs |
-| MPI collectives on tensors, GPU-aware MPI | host point-to-point only ([tenferro-rs#2655](https://github.com/tensor4all/tenferro-rs/issues/2655)) | tenferro-mpi |
+| Local batched FFT that skips zero columns | missing | tenferro-fft or `pw-grid` |
+| Distributed sphere FFT | missing; needed only if wave 0 says so | pencil-rs |
+| MPI collectives on tensors | host point-to-point only ([tenferro-rs#2655](https://github.com/tensor4all/tenferro-rs/issues/2655)) | tenferro-mpi |
 | Block Davidson for generalized problems | re-exported but not validated; one process | here (`eigen`) |
 | Large distributed subspace eigenproblem | CPU version exists, tuning open ([dlinalg-rs#14](https://github.com/tensor4all/dlinalg-rs/issues/14)) | dlinalg-rs |
 | User-written device kernels | [Open]: decide between tenferro extension points and own CUDA code | wave 0 |
+| Distributed FFT on device buffers, GPU-aware MPI | missing; last stage, if needed | pencil-rs, tenferro-mpi |
 | AMD GPUs | not supported | later |

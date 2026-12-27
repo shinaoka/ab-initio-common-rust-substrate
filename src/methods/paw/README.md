@@ -1,7 +1,7 @@
 # PAW family (plane waves)
 
 Implementation notes for a plane-wave PAW code in Rust: SCF, forces, stress, bands and
-maximally localized Wannier functions, on CPUs and GPUs. The code also covers ultrasoft and
+maximally localized Wannier functions, on CPUs (threads and MPI) and on one GPU. The code also covers ultrasoft and
 norm-conserving pseudopotentials, which are special cases of the same equations.
 
 ## Goals
@@ -13,7 +13,7 @@ norm-conserving pseudopotentials, which are special cases of the same equations.
 - **Usable in parts.** Dataset readers, the on-site terms and the Wannier solver are libraries of their own.
 - MIT/Apache-2.0 for new code. Crates that contain code ported from SIRIUS also carry BSD-3-Clause.
 
-The main demand is high-throughput total energies, forces and stress, e.g. training data for
+The main use is high-throughput total energies, forces and stress, e.g. training data for
 machine-learned interatomic potentials.
 
 ## Chapters
