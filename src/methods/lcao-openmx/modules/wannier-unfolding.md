@@ -291,6 +291,7 @@ $$
 
 Since \\( P(0) = 1 \\), \\( P'(0) = 0 \\), \\( P(1) = P'(1) = P''(1) = 0 \\), the window is \\( C^1 \\) at the inner edges and \\( C^2 \\) at the outer edges.
 Since it is exactly 0 in the outer intervals, those states can be excluded from the calculation. [Convention] \\( \delta \\) is not added to the polynomial window.
+[Design] Check the order of the four edges at input. With exchanged inner edges (for example −30, 0, −29, 1) the reference finishes with different Wannier functions and no message ([bug report](../sources/index.md#bug-reports-not-for-implementers) 9).
 
 **Fermi window** (`Fermi`): give \\( \epsilon\_0, \epsilon\_1 \\) in `CWF.disentangling.Erange` and \\( k\_BT\_0, k\_BT\_1 \\) (eV) in `CWF.disentangling.smearing.kBT`, and
 
@@ -457,6 +458,8 @@ and the group number of each atom with `<Unfolding.Map` (any positive integers; 
 - With total path length \\( D \\) (bohr⁻¹) and the guideline number of points \\( N\_d \\): if \\( N\_d \\) is at most the number of segments, each segment gets 2 points (both ends);
   otherwise segment \\( i \\) gets \\( \max(1, \lfloor D\_i/\Delta\rfloor) + 1 \\) points, \\( \Delta = D/(N\_d - 1) \\), equally spaced including both ends.
   Points at segment junctions are computed twice and have the same horizontal-axis distance.
+  The default of \\( N\_d \\) is 0, so the first case applies when the keyword is omitted. The total is then twice the number of segments;
+  the reference calculates only (number of segments + 1) points and drops the end of the path without a message ([bug report](../sources/index.md#bug-reports-not-for-implementers) 10). Do not reproduce this [Design]; set `Unfolding.desired_totalnkpt` above the number of segments when comparing.
 - As an alternative format, `UnfoldBand.Nkpath` and `<UnfoldBand.kpath` (each line: 3 start coordinates, 3 end coordinates, 2 names) are also accepted (not documented in the manual).
 - Only states with \\( \mu\_{\mathrm F} + E\_{\mathrm{lower}} \le \varepsilon \le \mu\_{\mathrm F} + E\_{\mathrm{upper}} \\) (both ends included) are output.
 - The eigenvalue problem is solved with the rule that replaces negative eigenvalues of \\( S \\) by \\( 10^{-14} \\) (rule A′ of [generalized eigenvalue problem](generalized-eigen.md)).
@@ -653,6 +656,10 @@ Since the reader ([PAO basis](pao-basis.md)) uses the first \\( N\_l \\) functio
 
 ## 7. Design: requirements for a modular reimplementation [Design]
 
+- **Input checks of CWF**: a missing or short `<CWF.MO.Grouped.Atoms` or `<CWF.fileout.cube` block is an error. Group labels run from 1 without gaps, one line per atom; plot indices refer to existing atoms or groups.
+  The reference does not check these ([bug report](../sources/index.md#bug-reports-not-for-implementers) 6).
+- **Dense linear algebra**: form \\( S^{-1/2} H S^{-1/2} \\) and the back transformation with matrix products of the common dense backend, not element loops; for several thousand orbitals these products otherwise dominate the time per k point ([bug report](../sources/index.md#bug-reports-not-for-implementers) 11).
+  When k points are processed in parallel, the threads of the backend and of the loop over k points come from one budget.
 - **Common input**: per-k-point \\( \varepsilon\_{\mu\mathbf k} \\), \\( C(\mathbf k) \\), \\( S(\mathbf k) \\), the chemical potential, real-space \\( S(\mathbf L) \\), \\( H(\mathbf L) \\), and the density matrix.
   It should be recomputable from the [sparse block format](../design/sparse-block-format.md) and the k-point results, independently of the internal state of the SCF.
 - **Wannier core**: split into (a) building the projection matrix \\( A(\mathbf k) \\) (with interchangeable guiding functions, projectors, and window functions), (b) polar decomposition (CWF),

@@ -808,7 +808,7 @@ The columns required for compatibility with a reimplementation are as follows. T
   \\( (\mathbf x, A, \mathbf g, \Sigma, U) \\) and its own state (velocities, thermostat, history, Hessian),
   with no dependence on the SCF, grid, or file I/O. This enables unit tests with analytic model potentials.
 - **State saving**: serialize the optimizer/integrator state as a single structure and write it to the restart file (there is no need to match the format of the existing implementation's `_rst` directory).
-  Test that a restarted calculation agrees step by step with an uninterrupted calculation.
+  Test that a restarted calculation agrees step by step with an uninterrupted calculation, and that a state written with another history length, another method or a truncated file is rejected.
 - **Default method and compatibility mode**: on the following points, allow switching between "recommended", which behaves differently from the existing implementation, and "compatible", which matches it.
 
 | Item | Recommended (default) | Compatible |
@@ -825,6 +825,16 @@ The columns required for compatibility with a reimplementation are as follows. T
 
 - **Temperature definition**: make \\( T = 2K/(k\_B N\_{\mathrm{dof}}) \\) a single function, with \\( N\_{\mathrm{dof}} \\) selectable from "\\( 3N \\)", "number of free components", and "number of free components − 3 (center-of-mass constraint)". Which one each output uses is managed by a table (section 2).
 - **Random numbers**: for Langevin and initial velocities, use an environment-independent generator whose seed can be specified in the input.
+  Compute each number as a function of (seed, cumulative step, global atom index, component), not from a sequential stream held by each process.
+  Then the trajectory does not depend on the number of processes, and a restart continues with new numbers. The uniform number passed to the logarithm of Box–Muller must lie in \\( (0,1] \\).
+  With one stream of the same seed on every process, atoms on different processes receive the same forces, and with a fixed seed at start-up a restarted run repeats the first random forces
+  (both observed in the reference, [bug report](../sources/index.md#bug-reports-not-for-implementers) 2).
+- **Non-finite values**: check that energy, forces, stress and new coordinates are finite before the convergence test. A maximum found by comparisons skips NaN, so that all-NaN forces look like zero force and the run ends as "converged"
+  ([bug report](../sources/index.md#bug-reports-not-for-implementers) 3). A non-finite value is an error with a nonzero exit status in both modes.
+- **Consistency of the restart state**: store the method, the history length, the number of atoms and the fixed components with the state, and compare them with the input when reading.
+  If they differ, report it and start the optimizer afresh; never interpret the data with another layout. The switch from steepest descent to the quasi-Newton stage must also happen
+  when a run without usable state starts at a cumulative step beyond `MD.Opt.StartDIIS`. The state of the lattice optimization (`RFC*`) is saved in the same way
+  (the reference fails in each of these three cases, [bug report](../sources/index.md#bug-reports-not-for-implementers) 5).
 - **Units**: define the input/output conversion factors of section 2 in one place.
 - **Constraints**: distinguish fixed flags by type into two kinds: Cartesian components (atomic-coordinate optimization, MD) and fractional components (`RFC*`).
 - **NEB**: make the SCF of each image callable independently (parallelization is the responsibility of the outer layer), and save and reuse the SCF results of the end points. For periodic systems, provide as an option a preprocessing step that matches end-point coordinates by the minimum image.

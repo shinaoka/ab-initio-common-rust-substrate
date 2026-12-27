@@ -302,6 +302,23 @@ As thresholds that can affect physical quantities, the existing implementation u
 Only for `GGA-PBE` is the test made on the valence density before adding PCC. [Design] The reimplementation uses the same thresholds when comparing with fixtures;
 otherwise it suffices to confirm by tests that the difference in thresholds affects only points with densities of order \\( 10^{-14} \\) bohr⁻³.
 
+**Bound on \\( \zeta \\) in `LSDA-PW` and `GGA-PBE`** [Design]. The condition \\( \zeta < -1 \\) in the table is what the reference does (checked at 63b4e23; bug report 12 in the [list of sources](../sources/index.md#bug-reports-not-for-implementers)).
+It breaks the symmetry between up and down where \\( \zeta < -0.99 \\). Use it only to compare with the reference. The default is symmetric, \\( \zeta \to \max(-\zeta\_{\max},\min(\zeta,\zeta\_{\max})) \\) with \\( \zeta\_{\max} = 0.99 \\),
+and where the bound acts the \\( \zeta \\)-derivative term of the potential is dropped, so that the potential is the derivative of the computed energy.
+
+The bound 0.99 is not only a guard against division by zero; it changes the energy of fully polarized regions, because the formulas are finite at \\( \zeta = \pm1 \\).
+Change of the self-consistent `Utot` relative to \\( \zeta\_{\max} = 1 \\), in mHa (basis H6.0-s2p1, 120 Ry, box of 10 Å; computed with an implementation of this book):
+
+| \\( \zeta\_{\max} \\) | H atom, `LSDA-PW` | H atom, `GGA-PBE` | two H atoms 3 Å apart, opposite spins, `LSDA-PW` | same, `GGA-PBE` |
+|---|---|---|---|---|
+| 0.99 | −0.625 | −0.100 | −0.606 | −0.241 |
+| 0.999 | −0.067 | +0.025 | −0.000 | −0.001 |
+| 0.9999 | −0.007 | +0.011 | 0.000 | +0.000 |
+| 0.999999 | −0.000 | +0.001 | 0.000 | +0.000 |
+
+All these runs converged in 10 to 14 iterations. In the reference, `GGA-PBE` without any bound did not converge for a square of four H atoms with alternating spins, while a symmetric bound of 0.999999 did.
+[Open] Whether the default \\( \zeta\_{\max} \\) should move closer to 1 (candidate: 0.999999). Comparison with the reference needs 0.99.
+
 ### 4.4 XC energy and potential on the grid [Public]
 
 Technical note 1 (Eq. 55, 58): at each grid point, form \\( \tilde n\_\sigma = n\_\sigma + \tfrac12 n\_{\mathrm{pcc}} \\) and set

@@ -1,6 +1,6 @@
 # List of public documents
 
-These are the documents that implementers may read directly. URLs were checked as of 2026-11-05.
+These are the documents that implementers may read directly, except the last section. URLs were checked as of 2026-11-05.
 
 ## Manual
 
@@ -76,3 +76,9 @@ From Section 3 "Related papers" of the manual.
 
 For general methods (Kleinman–Bylander form, Blöchl's multiple projectors, Troullier–Martins pseudopotentials,
 Morrison–Bylander–Kleinman form, Pulay/Kerker mixing, etc.), the original papers are referenced.
+
+## Bug reports (not for implementers)
+
+The issues of the repository `tai-ozaki/OpenMX-GitHub` report errors of the reference. They quote its source code and contain patches, so **implementers must not open them**
+([clean-room rules](../../../process/clean-room.md)). The numbers "bug report N" in this book refer to these issues and are for the specification side only; what an implementation needs is stated in the text.
+Read on 2026-12-27 at reference commit 63b4e23: 1 to 14.

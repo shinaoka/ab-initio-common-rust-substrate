@@ -654,8 +654,11 @@ The procedure is the same as in the collinear case.
 
 - **Zero bias**: there are 0 nonequilibrium points and only the equilibrium part remains (Section 5.3). The current is 0, and the current density is not computed.
 - **Sign of the bias**: for \\( V\_{\mathrm b} < 0 \\), \\( \mu\_<, \mu\_> \\) are swapped and the same formula is used. The reference lead is always the one with the lower chemical potential.
-- **Non-convergence of the surface Green's function**: the calculation continues even if it does not converge within 600 iterations. This can happen very close to band edges when \\( \eta \\) is small.
-  A reimplementation counts non-convergence as a warning and reports it [Design].
+- **Non-convergence of the surface Green's function**: the calculation continues even if it does not converge within 600 iterations. It happens inside the band when \\( \eta \\) is zero or extremely small; band edges and energies outside the band converge faster.
+  For a one-orbital chain (hopping 1), energies inside the band need up to 16 iterations at \\( \eta = 10^{-3} \\) and up to 36 at \\( 10^{-9} \\), while \\( \eta = 0 \\) fails.
+  Convergence alone does not guarantee accuracy: where the energy coincides with the on-site energy, the first inversion is nearly singular, and at \\( \eta = 10^{-9} \\) the converged value has an error of 0.9 ([bug report](../sources/index.md#bug-reports-not-for-implementers) 4; recomputed for this book).
+- **Checks of the surface Green's function** [Design]: reject \\( \eta = 0 \\) for the transmission, the density of states and the current at input. Treat a failed inversion and a non-finite value as errors, not as convergence
+  (a comparison with NaN is false, so a maximum found by comparisons stays 0). Record non-convergence per energy, continue with the other energies so that finished results are written, and end with a nonzero exit status.
 - **\\( \mathrm C\_0 \\) identical to the leads**: in a perfect crystal, the transmission equals the number of channels (an integer) at each in-plane k-point (see Tests).
 - **Coarse interval step**: if \\( E\_{\max} - E\_{\min} < \Delta E \\), a warning is issued and the nonequilibrium part has 0 points.
 - **Grid spacing along a**: since \\( N\_1 \\) of C is determined independently of the lead grid spacing, the FD boundary values (values on lead grid planes) and the grid-plane spacing of C do not match exactly.
