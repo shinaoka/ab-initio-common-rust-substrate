@@ -55,6 +55,8 @@ $$
   (as in `generate_rho_aug`). With shape functions the pair index is first reduced to L.
 - The adjoint operation gives the D matrix: \\( \int V Q^a\_{ij}=\sum\_{\mathbf G}V^{\*}\_{\mathbf G}Q\_{ij}(\mathbf G)e^{-i\mathbf G\cdot\mathbf R\_a} \\).
 - Symmetrize both \\( n\_{\mathbf G} \\) and \\( \rho^a\_{ij} \\) when only the irreducible k points are used.
+- Only operations that map the actual k mesh, with its shift and weights, onto itself (modulo reciprocal lattice vectors) and that are compatible with the FFT grid may be used, for the reduction
+  and for the symmetrization alike. A cubic crystal with a 4×6×4 mesh has fewer of them than the crystal.
 - With magnetic moments, the irreducible mesh and the symmetrization use the same subgroup: operations that map an atom to one with a different moment are dropped. Otherwise
   opposite moments of equivalent atoms average to zero.
 

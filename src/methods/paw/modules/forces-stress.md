@@ -37,13 +37,15 @@ The atomic functions are the transforms without the phase, not divided by the ce
 |---|---|
 | Kinetic | \\( \mathbf k+\mathbf G \\) under strain |
 | Hartree, local, Ewald | \\( G^2 \\), volume, radial transforms |
-| XC | volume; gradient terms of GGA |
+| XC | volume; gradient terms of GGA, with spin also the mixed term of \\( \nabla n^\uparrow\cdot\nabla n^\downarrow \\) |
 | Smooth core | derivative of \\( \tilde n\_c(G) \\) |
 | Nonlocal | strain derivative of the projectors, with \\( D-\varepsilon q \\) |
 | Augmentation | strain derivative of the complete charge \\( \hat n\_{\mathbf G} \\) of the table above in \\( V\_Q \\), at fixed fractional positions and \\( \rho\_{ij} \\). In the separate form this includes the fixed monopole. The factor \\( 1/\Omega \\) is counted once |
 
 \\( \Delta E\_a \\) depends on the strain only through \\( \rho\_{ij} \\), so it adds nothing beyond D. [Open]: the explicit formulas are to be written with a
 numerical check like the one for forces.
+
+QE prints the stress with the opposite sign (positive: compression) and in kbar and Ry/bohr³; its numbers are converted when they are read in.
 
 The stress belongs to a fixed set of plane waves. At an external pressure p the cell minimizes \\( F+p\Omega \\), i.e. it drives \\( \sigma\_{\alpha\beta}+p\\,\delta\_{\alpha\beta} \\) to zero (positive σ: tension). For cell relaxation the basis set is kept during the run, and a final SCF with a new basis gives the
 remaining cutoff error.

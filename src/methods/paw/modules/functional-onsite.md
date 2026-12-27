@@ -107,10 +107,12 @@ Hamiltonian that is not the derivative of the energy. Test it with finite differ
 
 ## Collinear spin
 
-Everything that comes from the wavefunctions carries a spin index \\( \sigma \\): \\( \tilde n^\sigma \\), \\( \rho^{a\sigma}\_{ij} \\), \\( \hat n^\sigma \\).
+Everything that comes from the wavefunctions carries a spin index \\( \sigma \\): the valence density of the
+smooth functions \\( n\_v^\sigma=\sum\_nf\_{n\sigma}|\tilde\psi\_{n\sigma}|^2 \\) (without core), \\( \rho^{a\sigma}\_{ij} \\) and \\( \hat n^\sigma \\).
 
 - Hartree, the local potential and the on-site Coulomb tensors use the sums over spin.
-- XC uses \\( n^\uparrow+\tilde n\_c/2 \\) and \\( n^\downarrow+\tilde n\_c/2 \\); on the atoms also \\( n\_c/2 \\) for each spin. GGA needs \\( \nabla n^\uparrow\cdot\nabla n^\uparrow \\),
+- XC takes, for each spin, \\( n\_v^\sigma+\hat n^\sigma+\tilde n\_c/2 \\) in the augmented form and \\( n\_v^\sigma+\tilde n\_c/2 \\) in the separate form (their sum is \\( \tilde n \\) above, which already contains the core).
+  On the atoms \\( n\_c/2 \\) is added to each spin. GGA needs \\( \nabla n^\uparrow\cdot\nabla n^\uparrow \\),
   \\( \nabla n^\uparrow\cdot\nabla n^\downarrow \\) and \\( \nabla n^\downarrow\cdot\nabla n^\downarrow \\), each including the core.
 - \\( V\_{eff} \\), \\( V\_Q \\) and D depend on spin; q does not:
 
@@ -159,5 +161,6 @@ the discrete energy sum, so that energy and D agree to rounding and not only to 
   all-electron and pseudo cores.
 - \\( \tilde H\tilde\psi \\) is the derivative of the full energy (done for synthetic data in the script).
 - For \\( \rho\_{ij} \\) of the reference atom, the on-site energies agree with those of the generator, where the file has them.
-- Rotation of the density matrix leaves \\( \Delta E \\) unchanged (up to the angular grid for XC).
+- A rotation in space, applied to \\( \rho\_{ij} \\) by the rotation matrices of the real harmonics within each l and without mixing radial channels, leaves \\( \Delta E \\) unchanged (up to the
+  angular grid for XC).
 - D and on-site energies against SIRIUS for one Si, one O and one transition-metal dataset.

@@ -20,6 +20,6 @@ SIRIUS is a backend of QE and follows its conventions for UPF data, so most of t
 | Energy differences (equation of state) | 0.001 mRy/atom |
 | Forces | 0.01 mRy/bohr |
 | Stress | 0.05 kbar |
-| Eigenvalues (relative to the Fermi level) | 0.1 meV |
+| Eigenvalues (metals: relative to the Fermi level of the SCF mesh; insulators: relative to the highest occupied level of that mesh) | 0.1 meV |
 
 These are first targets. [Open]: whether density thresholds in GGA and radial integration rules allow them for all species.
