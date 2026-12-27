@@ -562,6 +562,7 @@ The table gives the stress at zero strain minus the slope of the energy over \\(
 - **Jumps can hide an error.** A degree-4 fit to the reference's `xx` energies (\\( \lvert h\rvert \le 8\times10^{-3} \\)) gives a printed stress minus slope of only +1.6e-6 ± 7.4e-6 Hartree.
   Three contributions cancel there: the error of the printed stress (-9.6e-5), the jumps (+1.40e-4) and the truncation of the fit (-4.0e-5).
 - **Equal finite differences of two programs do not test a stress.** They only show that the energies are equal, jumps included.
+  Here the central differences of the two programs agree within 1.3e-6 Hartree for all steps from 5e-4 up (2.9e-6 for `yy` at 5e-4), while the two stresses differ by up to 1.40e-4.
 
 **Ndia2.** The reference's `Uxc` has a step of about 3.4e-7 Hartree when one atom is moved by between 1e-4 and 2e-4 bohr along \\( x \\), and one of about 6.4e-7 under strain. Whether these are jumps at \\( r\_s = 1 \\) was not examined.
 With the first one inside the interval, the finite-difference force differs from the printed one by 7.8e-4 Hartree/bohr at a displacement of 2e-4 bohr and by 3.5e-4 at 5e-4 bohr.
