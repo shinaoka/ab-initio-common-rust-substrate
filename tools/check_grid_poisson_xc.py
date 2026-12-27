@@ -248,6 +248,42 @@ dn = rng.normal(size=nn.shape)
 fd = (e_grid(nn + hs * dn) - e_grid(nn - hs * dn)) / (2 * hs)
 check("PBE grid potential = derivative of the discretized energy (relative)", abs(np.sum(vv * dn) - fd) / abs(fd), 1e-7)
 
+# Strain derivative of the fit weights and the GGA stress (Section 4.5)
+pw = np.array(list(itertools.product(range(3), repeat=3)))
+IX = [9, 3, 1]
+def fit_strain_weights(g, ga, et):   # d w_a(d) / d eps_{ga,et}
+    d = np.array(disp) @ g
+    M = np.prod(d[:, None, :] ** pw[None], axis=2)
+    low = pw.copy(); low[:, ga] = np.maximum(low[:, ga] - 1, 0)
+    dM = pw[:, ga] * np.prod(d[:, None, :] ** low[None], axis=2) * d[:, [et]]
+    Mi = np.linalg.inv(M)
+    return -Mi[IX] @ dM @ Mi
+def apply_w(w, f):
+    return sum(w[:, m].reshape(3, 1, 1, 1) * np.roll(f, (-i, -j, -k), (0, 1, 2)) for m, (i, j, k) in enumerate(disp))
+def e_strained(g):
+    w = grad_fit_weights(g)[1]
+    return abs(np.linalg.det(g)) * np.sum(e_vol(nn, np.array([apply_w(w, nn[0]), apply_w(w, nn[1])])))
+dedg = np.zeros_like(gg)
+for s in range(2):
+    for a in range(3):
+        dg = np.zeros_like(gg); dg[s, a] = hs
+        dedg[s, a] = (e_vol(nn, gg + dg) - e_vol(nn, gg - dg)) / (2 * hs)
+dV = abs(np.linalg.det(gsk)); worst = 0.0; worst_diag = 0.0; worst_shear = 0.0
+for ga, et in [(0, 0), (1, 1), (2, 2), (0, 1), (0, 2), (1, 2)]:
+    ep = np.zeros((3, 3)); ep[ga, et] += 0.5; ep[et, ga] += 0.5
+    fd = (e_strained(gsk @ (np.eye(3) + hs * ep)) - e_strained(gsk @ (np.eye(3) - hs * ep))) / (2 * hs)
+    fd -= (ga == et) * e_strained(gsk)
+    dw = 0.5 * (fit_strain_weights(gsk, ga, et) + fit_strain_weights(gsk, et, ga))
+    ex = dV * sum(np.sum(dedg[s] * apply_w(dw, nn[s])) for s in range(2))
+    cov = -0.5 * dV * np.sum(dedg[:, ga] * gg[:, et] + dedg[:, et] * gg[:, ga])
+    worst = max(worst, abs(ex - fd))
+    if ga == et: worst_diag = max(worst_diag, abs(cov - fd))
+    else: worst_shear = max(worst_shear, abs(cov - fd))
+scale = dV * np.sum(np.abs(dedg * gg))
+check("GGA stress: derivative of the fit weights = strained energy, 6 components (relative)", worst / scale, 1e-6)
+check("GGA stress: covariant (TN23) form exact for diagonal strain (relative)", worst_diag / scale, 1e-6)
+print("  covariant (TN23) form, off-diagonal components: error / scale = %.1e (not exact)" % (worst_shear / scale))
+
 try:
     from pyscf.dft import libxc
     have_libxc = True

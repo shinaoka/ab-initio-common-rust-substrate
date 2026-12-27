@@ -379,7 +379,16 @@ For arbitrary constraints, the manual recommends combining `RFC5` with `MD.Fixed
   - `Schlegel`: start with diagonal 0.1 for the atomic part and diagonal 0.05 for the lattice part, add the pair contributions of section 4.9, then transform the atomic part
     to fractional coordinates (\\( H^{(s)}\_{Ii,Jj} = \sum\_{\alpha\beta} A\_{i\alpha}H\_{I\alpha,J\beta}A\_{j\beta} \\)),
     and build the lattice-lattice and atom-lattice parts from the second derivative of the same bond-stretch model with respect to strain.
-    The details of these cross terms affect only the convergence path, so this chapter does not specify them ([Open]).
+    The exact form of these cross terms in the existing implementation is not specified here, because it affects only the convergence path.
+  - [Design] Form used in the reimplementation (checked in `tools/check_geometry_md.py`): with \\( \mathbf R\_I - \mathbf R\_J - \mathbf L = A^{\mathsf T}\boldsymbol\sigma \\), \\( \boldsymbol\sigma = \mathbf s\_I - \mathbf s\_J - \mathbf L\_{\mathrm{frac}} \\), the change of the bond length is linear in the variables,
+    \\( \delta r = \sum\_{i\alpha} u\_\alpha A\_{i\alpha}(\delta s\_{Ii} - \delta s\_{Ji}) + \sum\_{i\alpha}\sigma\_i u\_\alpha\\,\delta A\_{i\alpha} \equiv \mathbf w\cdot\delta\mathbf q \\), and
+
+$$
+H = \mathrm{diag\ part} + \frac12\sum\_{(I,J,\mathbf L)} k\_{IJ}\\,\mathbf w\\,\mathbf w^{\mathsf T}
+$$
+
+    over all ordered pairs. The atomic block of the pair part is that of section 4.9 transformed to fractional coordinates; pairs with \\( J = I \\), \\( \mathbf L\ne 0 \\) contribute to the lattice block only.
+    The diagonal part is \\( 0.1\\,(AA^{\mathsf T})\_{ij} \\) for each atom and 0.05 for the lattice components. For \\( k\_{IJ} > 0 \\) the matrix is positive definite.
 - For fixed fractional-coordinate components, the Hessian rows and columns are set to 0 and the diagonal to 200.
 - Lattice components fixed by `MD.Fixed.Cell.Vectors` have their gradients set to 0.
 
@@ -725,6 +734,7 @@ $$
 - At each step, the set of atom pairs ([sparse block format](../design/sparse-block-format.md)) and
   matrix elements such as two-center integrals are rebuilt to follow the atomic motion. In lattice optimization and `DF`, the number of real-space grid divisions is fixed to that of the first step,
   and only the grid spacing changes with the lattice vectors (the effective cutoff changes). The treatment in NPT is [Open].
+- [Design] When the unit cell of an isolated system is chosen automatically from the atomic positions, it is determined at the first step and then kept, like the grid origin; otherwise the energy surface changes from step to step.
 - Even at steps where the SCF did not converge, the update continues with the forces at that point. `scf_conv=` in the `.md` header line becomes 0.
 - Forces are analytic derivatives at the final density matrix of the SCF ([Total energy and forces](energy-force.md)). The accuracy of conservation in MD depends on the SCF convergence criterion, so in MD `scf.criterion` should be made sufficiently small.
 
@@ -807,6 +817,7 @@ The columns required for compatibility with a reimplementation are as follows. T
 | Removal of velocity average | zero total momentum (mass-weighted) | simple average |
 | Curvature violation in RF's BFGS | skip the update | denominator set to \\( 10^{-10} \\) |
 | Singular GDIIS | discard history and continue | end as converged |
+| Energy compared between steps (steepest descent, `EF`, lattice optimization) | electronic free energy \\( U\_{\mathrm{tot}} - T\_e S\_{\mathrm{el}} \\) (\\( + P\Omega \\)), of which the forces and stress are the derivatives | `Utot` (\\( + P\Omega \\)) |
 | NPT NH conserved quantity | quantity corresponding to the actual equations of motion | uses \\( \tfrac12 Q\zeta^2 \\) |
 | WV \\( \dot F \\) | \\( \dot{\boldsymbol\sigma}\_i\cdot\boldsymbol\sigma\_j + \boldsymbol\sigma\_i\cdot\dot{\boldsymbol\sigma}\_j \\) | \\( 2\dot{\boldsymbol\sigma}\_i\cdot\boldsymbol\sigma\_j \\) |
 | Wrapping in isolated systems | no | yes |
@@ -852,11 +863,13 @@ The columns required for compatibility with a reimplementation are as follows. T
 
 Since the existing implementation has no path for "supplying forces externally", the comparison fixtures are built by running a small system including SCF for 2–3 steps,
 recording the coordinates, forces, and stress of each step (`.md`, `.out`), and reproducing the one-step update from them.
+[Convention] `.md` prints coordinates and forces with only 5 decimals, which is too coarse for the tolerances above. Use the last structure in `.out` instead,
+and obtain a sequence of steps by repeating the run with `MD.maxIter` = 1, 2, 3, … .
 
 ## [Open]
 
 - The formula of `MD.Opt.Init.Hessian FF` (initial Hessian by force-field fitting). It is not described in the public documents and no usage example has been found, so the proposal is to exclude it from the reimplementation.
-- The exact formula for the lattice-lattice and atom-lattice parts of the `Schlegel` initial Hessian for `RFC5`–`RFC7` (affects only the convergence path).
+- The formula used by the existing implementation for the lattice-lattice and atom-lattice parts of the `Schlegel` initial Hessian for `RFC5`–`RFC7` (affects only the convergence path; section 5.3 gives the form used here).
 - The effective default of `MD.Opt.DIIS.History` in NEB. The NEB input reader uses 3 as the default, but it appears to be overwritten with 2 by the input processing of each image's SCF; this needs to be confirmed by running it.
 - The definition of the WV `Ubaro` (column 8 of `.npt.ene`) and the purpose of `NPT.WV.F0` (not used in the equations of motion).
 - The meaning of columns 3–13, 27–29, and 33–34 of `.ene` (internal quantities; whether to make them compatibility targets).

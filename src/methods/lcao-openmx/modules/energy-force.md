@@ -349,11 +349,11 @@ $$
    it depends only on the relative position of the center \\( I \\) and the neighbor \\( J \\);
 
 $$
-\frac{\partial}{\partial \mathbf R\_J}\int n^{a}\_I(\mathbf x)\\, \epsilon^{\mathrm{CA}}(n^{a}(\mathbf R\_I + \mathbf x))\\, d^3x
-{}= -\int n^{a}\_I(\mathbf x)\\, \frac{d\epsilon^{\mathrm{CA}}}{dn}\\, \nabla n^{a}\_J(\mathbf R\_I + \mathbf x - \mathbf R\_J)\\, d^3x
+\frac{\partial}{\partial \mathbf R\_J}\int \hat n\_I(\mathbf x)\\, \epsilon^{\mathrm{CA}}(\hat n(\mathbf R\_I + \mathbf x))\\, d^3x
+{}= -\int \hat n\_I(\mathbf x)\\, \frac{d\epsilon^{\mathrm{CA}}}{dn}\\, \nabla \hat n\_J(\mathbf R\_I + \mathbf x - \mathbf R\_J)\\, d^3x
 $$
 
-   is added to \\( J \\), and its negative to \\( I \\) (evaluated at the same quadrature points).
+   is added to \\( J \\), and its negative to \\( I \\) (evaluated at the same quadrature points), where \\( \hat n = n^{a} + n^{\mathrm{pcc}} \\) as in [Grid](grid-poisson-xc.md) §4.7.
 
 For GGA, unless \\( v\_{\mathrm{xc}} \\) is the partial derivative with respect to \\( n\_p \\) of the discretized energy \\( \Delta V\sum\_p f(n\_p, \nabla\_h n\_p) \\) (\\( \nabla\_h \\) is the finite-difference gradient described in the stress section below)
 (including the transpose of the finite-difference gradient), expression 1 above does not agree with finite differences.
@@ -406,7 +406,8 @@ $$
 | Pulay (overlap) | \\( -g\_s\sum\_\sigma\sum\_{\mathrm{pairs}}\varepsilon^{\sigma}\frac{\partial S}{\partial\tau\_\gamma}\tau\_\eta \\) | TN23 Eq. 62–67 |
 | \\( E\_{\delta\mathrm{ee}} \\) | \\( \delta\_{\gamma\eta}E\_{\delta\mathrm{ee}} + \int \frac{\partial\delta n}{\partial\epsilon\_{\gamma\eta}}\delta V\_H + 4\pi\Omega\sum\_{\mathbf G\ne 0}\lvert\delta n(\mathbf G)\rvert^2\frac{G\_\gamma G\_\eta}{G^4} \\) | TN23 Eq. 32–45 |
 | \\( E\_{\mathrm{xc}} \\) (LDA) | \\( \delta\_{\gamma\eta}E\_{\mathrm{xc}} + \sum\_\sigma\int v\_{\mathrm{xc},\sigma}\left(\frac{\partial n\_\sigma}{\partial\epsilon\_{\gamma\eta}} + \frac12\frac{\partial n^{\mathrm{pcc}}}{\partial\epsilon\_{\gamma\eta}}\right) \\) | TN23 Eq. 46–48 |
-| \\( E\_{\mathrm{xc}} \\) (additional GGA part) | \\( -\Delta V\sum\_\sigma\sum\_p \frac{\partial f}{\partial\lVert\nabla n\_\sigma\rVert}\frac{\partial\_\gamma n\_\sigma\\, \partial\_\eta n\_\sigma}{\lVert\nabla n\_\sigma\rVert}\Big\rvert\_{\mathbf r\_p} \\) | TN23 Appendix A |
+| \\( E\_{\mathrm{xc}} \\) (additional GGA part) | \\( \Delta V\sum\_p\sum\_\sigma\sum\_a \frac{\partial e\_{\mathrm{xc}}}{\partial(\partial\_a\tilde n\_\sigma)}\Big\rvert\_p (D^{\gamma\eta}\_a\tilde n\_\sigma)\_p \\), with the strain derivative \\( D^{\gamma\eta}\_a \\) of the 27-point fit (see below) | [Grid](grid-poisson-xc.md) §4.5; TN23 Appendix A for a covariant gradient |
+| Atomic-density correction \\( \Delta E^{(0)} \\) | grid part: \\( -\delta\_{\gamma\eta}\Delta V\sum\_p \hat n\epsilon^{\mathrm{CA}}(\hat n) - \Delta V\sum\_p v^{\mathrm{CA}}(\hat n)\frac{\partial\hat n}{\partial\epsilon\_{\gamma\eta}} \\); atom-centered part: \\( \sum\_I\sum\_{(J,\mathbf L)\ne(I,0)}\int\hat n\_I(\mathbf x)\frac{d\epsilon^{\mathrm{CA}}}{dn}\\,\partial\_\gamma\hat n\_J(\mathbf x-\boldsymbol\tau)\\,d^3x\\,(-\tau\_\eta) \\), \\( \boldsymbol\tau = \mathbf R\_J+\mathbf L-\mathbf R\_I \\) | Derived from the energy |
 | \\( E\_{\mathrm{na}} \\) in grid mode | \\( \delta\_{\gamma\eta}E\_{\mathrm{na}} + \int V^{\mathrm{na}}\frac{\partial n}{\partial\epsilon\_{\gamma\eta}} + \int n \frac{\partial V^{\mathrm{na}}}{\partial\epsilon\_{\gamma\eta}} \\) | Same idea as TN23 Sec. 4.2 |
 | \\( U\_{\mathrm{core}} \\) | \\( -\frac12\sum\_{I,(J,\mathbf L)} Z\_I Z\_J\frac{\tau\_\gamma\tau\_\eta}{d^3} \\) | TN23 Eq. 57–59 |
 | \\( U\_{\mathrm{H0}} \\) | \\( -\frac12\sum s\_{IJ}\frac{\partial J\_{IJ}}{\partial\tau\_\gamma}\tau\_\eta \\) (symmetrized) | TN23 Eq. 60–61 |
@@ -416,12 +417,20 @@ $$
   (TN23 Eq. 36, 38–40). \\( \partial n/\partial\epsilon \\) also includes the change of \\( \rho \\), but as for forces this combines into the Pulay term.
 - The last term of \\( E\_{\delta\mathrm{ee}} \\) comes from the strain derivative of \\( 1/\lvert\mathbf G\rvert^2 \\), \\( 2G\_\gamma G\_\eta/G^4 \\) (TN23 Eq. 43).
   \\( \delta n(\mathbf G) = \Omega^{-1}\int\_\Omega \delta n\\, e^{-i\mathbf G\cdot\mathbf r} \\).
-- GGA: the existing implementation obtains the gradient at grid points from central differences along the lattice-vector directions, \\( \Delta\_i n = n(\mathbf r\_p + \mathbf h\_i) - n(\mathbf r\_p - \mathbf h\_i) \\)
-  (\\( \mathbf h\_i = \mathbf a\_i/N\_i \\)), by solving the 3×3 linear system \\( \mathbf h\_i\cdot\nabla n = \frac12\Delta\_i n \\) (TN23 Appendix A, Eq. 73–77).
-  With this finite-difference gradient, applying strain with grid values fixed changes the gradient to \\( (1+\boldsymbol\epsilon)^{-T}\nabla n \\), which gives the additional GGA part in the table.
-  The part due to changes of grid values combines into \\( v\_{\mathrm{xc}} \\) including the transpose of the finite-difference gradient (TN23 Eq. 91–93).
+- GGA [Public] (derived, checked): with the grid values held fixed, strain still changes the gradient, because the 27-point fit of [Grid](grid-poisson-xc.md) §4.5 depends on the grid vectors.
+  The additional GGA part is therefore the derivative of the fit weights, given in the same section. The part due to changes of the grid values combines into \\( v\_{\mathrm{xc}} \\), which is the exact derivative of the discretized energy.
+  - TN23 Appendix A treats a gradient that transforms as \\( (1+\boldsymbol\epsilon)^{-T}\nabla n \\) (central differences along the lattice vectors), for which the additional part is
+    \\( -\Delta V\sum\_p\sum\_\sigma \partial\_\gamma\tilde n\_\sigma\\,\partial e\_{\mathrm{xc}}/\partial(\partial\_\eta\tilde n\_\sigma) \\).
+    The 27-point fit transforms this way under a diagonal strain, but **not under a shear**, because the 27 monomials do not span a shear-invariant space.
+    With this formula the diagonal components are exact and the off-diagonal ones have an error of \\( O(h^2) \\) (`tools/check_grid_poisson_xc.py`).
+  - [Convention] The existing implementation inserts the 27-point gradients into the TN23 formula. Its off-diagonal GGA stress is thus not the exact derivative of its energy.
+    [Design] The exact form is the default; the TN23 form is an option for comparison with the existing implementation.
 - The exchange-correlation volume term does not include the atom-centered quadrature part of the atomic-density correction (the atom-centered part depends only on the relative positions of pairs, so
   like other pair terms it is treated with \\( \partial/\partial\tau\_\gamma\\,\tau\_\eta \\)) [Convention].
+- [Design] **Relation to the force kernels.** At fixed \\( \rho \\), every contribution to a force that belongs to a function centered at \\( \mathbf t \\) and evaluated at \\( \mathbf r\_p \\) gives the stress when it is multiplied by \\( (\mathbf r\_p-\mathbf t)\_\eta \\):
+  \\( \Sigma\_{\gamma\eta} = \sum\_p f\_{\gamma}(\mathbf r\_p)\\,(\mathbf r\_p-\mathbf t)\_\eta \\), where \\( f\_\gamma \\) is the summand of the force on that center.
+  For a pair term, it is \\( (\partial E/\partial\tau\_\gamma)\\,\tau\_\eta \\). What remains are the volume terms, the \\( G\_\gamma G\_\eta/G^4 \\) term and the additional GGA part.
+  So one kernel can return force and stress together.
 
 > **Notes on TN23**:
 > - The volume term in Eq. 34 and Eq. 44 is printed as \\( \delta\_{\gamma\eta}\int\delta n\\,\delta V\_H \\), but
@@ -449,11 +458,12 @@ $$
 
 [Open]
 
-- In what format stress and the gradient with respect to lattice vectors are written to the output file `System.Name.out`.
 - Details of the stress for combinations of \\( V^{\mathrm{na}} \\) without projector expansion, and for collinear DFT+U (dual) ([DFT+U, constrained DFT and magnetic features](dftu-magnetism.md) Sec. 11).
 
 [Convention] Resolved items:
 
+- The stress tensor is written only to standard output, not to `System.Name.out`; the gradient with respect to lattice vectors is not printed as a matrix. The components of \\( \Sigma/\Omega \\) are printed with 8 decimals (Hartree/bohr³).
+  With `level.of.stdout 2` the contributions of the separate terms are also printed, as \\( \Sigma \\) in Hartree and before symmetrization.
 - The applied pressure `UpV` enters the stress only for cell optimization (`OptC*`, `RFC*`), where `MD.applied.pressure.flag` is multiplied and added to the Cartesian diagonal components. NPT does not use `MD.applied.pressure` but `MD.CellPressureControl` ([Geometry optimization and molecular dynamics](geometry-md.md) Secs. 5.1 and 6.7).
 - Equations for the vdW stress are in "Forces and stress" of [Exact exchange, dispersion correction](exx-vdw.md) (the two-body term and the term through the D3 coordination number).
 - Noncollinear calculations cannot be combined with stress ([noncollinear](noncollinear-energy-force.md) Sec. 4).
@@ -474,7 +484,7 @@ $$
 | Finite difference | Central difference \\( -[U(+)-U(-)]/(2h) \\) of `Utot` moving one atom by \\( \pm 3\times 10^{-4} \\) bohr in each direction vs. analytic force | \\( 10^{-4} \\) Hartree/bohr (all terms); \\( 10^{-5} \\) per term |
 | Finite difference | Two- and three-center terms only (`Ukin`, `Unl`, projector-expansion `Una`) and the Pulay term: derivatives at fixed \\( \rho \\), \\( \varepsilon \\) | \\( 10^{-7} \\) |
 | Finite difference | `Ucore + UH0` only | \\( 10^{-6} \\) (order of the cylindrical-grid quadrature error) |
-| Finite difference | Central difference of `Utot` with strain \\( \pm 10^{-4} \\) vs. \\( \Sigma\_{\gamma\eta} \\) (6 components); off-diagonal with \\( \epsilon\_{\gamma\eta} = \epsilon\_{\eta\gamma} = h/2 \\) | \\( 10^{-4} \\) Hartree (per unit cell) |
+| Finite difference | Central difference of \\( A \\) with strain \\( \pm h \\) vs. \\( \Sigma\_{\gamma\eta} \\) (6 components); off-diagonal with \\( \epsilon\_{\gamma\eta} = \epsilon\_{\eta\gamma} = h/2 \\). Atoms, lattice vectors and grid origin are strained together; the numbers of grid divisions, the k mesh and \\( s\_{IJ} \\) are held fixed | \\( 10^{-4} \\) Hartree (per unit cell) |
 | Finite difference | Derivative of \\( E(V) \\) under uniform volume change vs. \\( -P \\) | Same order as above |
 | Invariant | Sum of forces: the two-center, three-center, Pulay and `Ucore + UH0` contributions each sum to 0 | \\( 10^{-10} \\) |
 | Invariant | Sum of forces: sum of grid contributions (error because the grid does not move with the atoms) | Confirm it decreases with the grid cutoff; about \\( 10^{-3} \\) Hartree/bohr at 150 Ry as a guideline |
@@ -520,4 +530,3 @@ the tolerances will be re-determined once the grid rules of the [grid](grid-pois
 - Forces of the partial core correction for pseudopotentials with "open core" treatment (where \\( v\_{\mathrm{xc}} \\) of only one spin may be used). For the noncollinear case, Sec. 3.4 of [noncollinear](noncollinear-energy-force.md).
 - Resolved: for collinear GGA, \\( v\_{\mathrm{xc}} \\) is the exact derivative of the discretized energy, including the transpose of the finite-difference gradient ([grid](grid-poisson-xc.md), §4.5).
 - Derivatives of matrix elements for neutral-atom combinations that do not use the projector expansion.
-- Format of stress and the lattice-vector gradient in the output file.

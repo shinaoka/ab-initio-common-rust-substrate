@@ -348,6 +348,21 @@ $$
 - Exceptions: points where the functional itself is modified without changing the potential to match, that is, where a density or gradient floor of Section 4.3 or the clamp of \\( \zeta \\) acts.
 - This covers collinear spin. The noncollinear case (Section 4.6) is not covered, because the local spin frame varies between grid points.
 
+**Strain derivative of the fit** [Public] (derived, checked). For the stress, the grid vectors change as \\( \mathbf h\_i \to (1+\boldsymbol\epsilon)\mathbf h\_i \\) with the grid values held fixed.
+Let \\( M\_{\mathbf d m} \\) be the value of monomial \\( m \\) at displacement \\( \mathbf d \\), so that \\( w\_a(\mathbf d) = (M^{-1})\_{a\mathbf d} \\), where the row \\( a \\) is the monomial \\( x \\), \\( y \\) or \\( z \\). Then
+
+$$
+w^{\gamma\eta}\_a(\mathbf d) \equiv \frac{\partial w\_a(\mathbf d)}{\partial\epsilon\_{\gamma\eta}}
+{}= -\sum\_{\mathbf d'} w\_a(\mathbf d') \sum\_m d'\_\eta\\,\frac{\partial m}{\partial d\_\gamma}(\mathbf d')\\,(M^{-1})\_{m\mathbf d},\qquad
+(D^{\gamma\eta}\_a f)(\mathbf r) = \sum\_{\mathbf d} w^{\gamma\eta}\_a(\mathbf d)\\, f(\mathbf r+\mathbf d),
+$$
+
+and the stress receives \\( \Delta V\sum\_p\sum\_\sigma\sum\_a [\partial e\_{\mathrm{xc}}/\partial(\partial\_a\tilde n\_\sigma)]\_p\\,(D^{\gamma\eta}\_a\tilde n\_\sigma)\_p \\), symmetrized in \\( \gamma\eta \\).
+
+- These are \\( 3\times9 \\) sets of 27 weights that depend only on the grid and are built once. The displacements should be scaled to order 1 before solving, since the condition number of \\( M \\) grows rapidly for small \\( h \\).
+- For \\( \gamma = \eta \\), \\( d\_\gamma\\,\partial m/\partial d\_\gamma \\) is a multiple of \\( m \\), which gives \\( w^{\gamma\gamma}\_a = -\delta\_{a\gamma}w\_\gamma \\).
+- For \\( \gamma \ne \eta \\), \\( d\_\eta\\,\partial m/\partial d\_\gamma \\) can leave the space of the 27 monomials (\\( x^2y \to x^3 \\)), so \\( w^{\gamma\eta}\_a \ne -\delta\_{a\gamma}w\_\eta \\), even on an orthogonal grid. The difference in \\( D^{\gamma\eta}\_a f \\) is \\( O(h^2) \\).
+
 [Design] FFT-based gradients are also possible, but for comparison with the existing implementation, the 27-point method above is the default.
 
 ### 4.6 Noncollinear XC [Public] [Convention]
@@ -467,7 +482,7 @@ $$
 the fact that the integration region moves together with atom \\( k \\)).
 
 Stress: \\( E\_{\delta\mathrm H} \\) is differentiated with respect to lattice strain via the \\( \mathbf G \\)-space formula of Section 3.2, and \\( E\_{\mathrm{xc}} \\) via the displacement of grid points, the change of \\( \Delta V \\), and the GGA gradient terms.
-Details are deferred to technical note 23 and [Total energy and forces](energy-force.md) ([Open]).
+The formulas are in the stress section of [Total energy and forces](energy-force.md); the GGA gradient term is in Section 4.5.
 
 ## 7. Tests [Design]
 
@@ -511,6 +526,5 @@ The difference between PZ and PW at \\( n = 1 \\) (\\( 6\times10^{-4} \\) Ha) is
 
 ## [Open]
 
-- The exact formulas of each grid-related stress term (correspondence with technical note 23).
 - Concrete tolerance values for the comparison fixtures (in particular the matrix-element differences due to single-precision basis-function values).
 - The correction for charged isolated systems when `scf.coulomb.cutoff` is not used (whether a Makov–Payne-type correction is applied). Our current understanding is "no correction", but this needs to be confirmed in the energy output.

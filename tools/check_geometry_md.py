@@ -358,6 +358,37 @@ check("model Hessian (pair part): H t = 0 for a uniform translation", np.max(np.
 check("model Hessian: symmetric", np.max(np.abs(Hm - Hm.T)), 1e-12)
 
 
+# lattice optimisation: bond-stretch Hessian in (fractional coordinates, lattice vectors)
+Ac = rng.normal(size=(3, 3)) * 0.4 + 5.0 * np.eye(3)     # rows = lattice vectors
+fr = rng.random((3, 3))
+bonds = []
+for I in range(3):
+    for J in range(3):
+        for L in np.ndindex(3, 3, 3):
+            Lf = np.array(L) - 1
+            if I == J and not Lf.any():
+                continue
+            d = np.linalg.norm((fr[I] - fr[J] - Lf) @ Ac)
+            if d < 7.0:
+                bonds.append((I, J, Lf, d, 1.734 / max(d - Bpar, 0.5) ** 3))
+Hq = np.zeros((18, 18))
+for I, J, Lf, d, k in bonds:
+    sg = fr[I] - fr[J] - Lf; u = sg @ Ac / d
+    w = np.zeros(18)
+    w[3*I:3*I+3] += Ac @ u; w[3*J:3*J+3] -= Ac @ u
+    w[9:] = np.outer(sg, u).ravel()
+    Hq += 0.5 * k * np.outer(w, w)
+def e_bond(q):
+    f, B = q[:9].reshape(3, 3), q[9:].reshape(3, 3)
+    return sum(0.25 * k * (np.linalg.norm((f[I] - f[J] - Lf) @ B) - d) ** 2 for I, J, Lf, d, k in bonds)
+q0 = np.concatenate([fr.ravel(), Ac.ravel()]); st = 1e-4
+err = 0.0
+for _ in range(20):
+    v = rng.normal(size=18)
+    err = max(err, abs((e_bond(q0 + st * v) + e_bond(q0 - st * v)) / st**2 - v @ Hq @ v) / (v @ Hq @ v))
+check("bond-stretch Hessian in (s, A) = second derivative of the model energy (relative)", err, 1e-5)
+
+
 # ---- 9. Parrinello-Rahman geometry ------------------------------------------
 h = rng.normal(size=(3, 3)) + 3 * np.eye(3)    # rows = lattice vectors
 Om = np.linalg.det(h)
