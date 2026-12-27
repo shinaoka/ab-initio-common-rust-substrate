@@ -25,6 +25,8 @@ The atomic functions are the transforms without the phase, not divided by the ce
 | Ewald force | yes | no |
 
 - The on-site energies need no term of their own; they act through D.
+- With collinear spin the first and the last term are sums over \\( \sigma \\) with \\( V\_Q^\sigma,\hat n^\sigma,D^\sigma \\). The core sees the mean \\( (V\_{xc}^\uparrow+V\_{xc}^\downarrow)/2 \\). Using the mean potential for the
+  augmentation charge loses a magnetic force.
 - With incomplete self-consistency add the first-order correction \\( -\int(V\_{out}-V\_{in})\\,\partial n^{at}\_a/\partial\mathbf R\_a \\), with the
   superposed atomic density.
 - Symmetrize, then remove the net force and report its size. It measures the XC grid error.
@@ -52,6 +54,8 @@ remaining cutoff error.
 
 ## Tests
 
-- Finite differences of the converged energy for forces and all strain components, both conventions, spin-polarized, GGA, low-symmetry cell.
+- Total force and stress: finite differences of the **total** free energy, converged again at each displacement, at fixed smearing and electron number. Both conventions, spin-polarized
+  with unequal moments, GGA, low-symmetry cell. Strains keep the set of plane waves.
 - Sum rules: net force zero up to the grid error; symmetric stress.
-- Each term alone against its own finite difference; this finds errors much faster than the total.
+- Single terms: finite differences at **frozen** coefficients, occupations and eigenvalues, including the term \\( -f\_n\varepsilon\_n\partial\tilde S \\). A term of a reconverged calculation has no such
+  derivative of its own, because the response of the states cancels only in the total.

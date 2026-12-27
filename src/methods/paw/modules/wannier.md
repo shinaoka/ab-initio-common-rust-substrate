@@ -40,6 +40,9 @@ $$
 A\_{mn}(\mathbf k)=\langle\tilde\psi\_{m\mathbf k}|g\_n\rangle+\sum\_{a,i}P^{a\*}\_{im\mathbf k}\left(\langle\phi^a\_i|g\_n\rangle-\langle\tilde\phi^a\_i|g\_n\rangle\right)
 $$
 
+This formula is for all-electron trial orbitals \\( g\_n \\) and needs the partial waves. For ultrasoft data without them, or when the trial is a pseudo-orbital such as `PP_CHI`, use
+\\( A\_{mn}(\mathbf k)=\langle\tilde\psi\_{m\mathbf k}|\tilde S|\tilde g\_{n\mathbf k}\rangle \\) with \\( \tilde g \\) normalized in the same metric. For PAW the two agree if \\( \tilde g \\) is the smooth partner of g.
+
 | Choice | Use |
 |---|---|
 | Atomic orbitals of the dataset (`PP_CHI`) or hydrogen-like orbitals | default when the user knows the orbitals |

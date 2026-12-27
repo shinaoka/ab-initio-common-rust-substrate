@@ -13,7 +13,8 @@ All three kinds of datasets use the same energy, H and S. Terms that a dataset d
 | Ultrasoft | yes | yes | none |
 | PAW | yes | yes | yes |
 
-Species of different kinds may be mixed in one calculation. If all species are norm-conserving, the eigenproblem is an ordinary one.
+Species of different kinds may be mixed in one calculation, as long as all of them use the same convention below. A cell that mixes the augmented and
+the separate convention is rejected: the Coulomb interaction between a neutral compensated atom and an ion with an Ewald sum is contained in neither formula. If all species are norm-conserving, the eigenproblem is an ordinary one.
 
 ## Notation
 
@@ -91,17 +92,31 @@ $$
 $$
 
 $$
-D^a\_{ij} = \int V\_Q(\mathbf r)\\,Q^a\_{ij}(\mathbf r-\mathbf R\_a)\\,d\mathbf r + D^{0,a}\_{ij} + \frac{\partial\Delta E^{(2)}\_a}{\partial\rho^a\_{ij}}
+D^a\_{ij} = \int V\_Q(\mathbf r)\\,Q^a\_{ij}(\mathbf r-\mathbf R\_a)\\,d\mathbf r + D^{0,a}\_{ij} + \frac{\partial\Delta E\_a}{\partial\rho^a\_{ij}}
 $$
 
 | | Augmented | Separate |
 |---|---|---|
 | \\( V\_{eff} \\) | \\( V\_{loc}+V\_H[n]+V\_{xc}[n+\tilde n\_c] \\) | \\( \bar v+V\_H[\tilde\rho]+V\_{xc}[\tilde n] \\) |
 | \\( V\_Q \\) | \\( V\_{eff} \\) | \\( V\_H[\tilde\rho] \\) |
-| \\( D^0\_{ij} \\) | \\( D^{ion}\_{ij} \\) | \\( B\_{ij} \\) below, including \\( \Delta T\_{ij} \\) and \\( -\int\bar v\tilde\phi\_i\tilde\phi\_j \\) |
+| \\( D^0\_{ij} \\) | \\( D^{ion}\_{ij} \\) | 0 |
 
-\\( \Delta E^{(2)} \\) is the part of \\( \Delta E \\) beyond linear order. Using \\( V\_{eff} \\) where \\( V\_Q=V\_H \\) is needed, or the reverse, gives a
+The derivative is that of the whole \\( \Delta E\_a \\). It does not vanish at \\( \rho=0 \\): the all-electron and the pseudo XC terms are evaluated on different
+frozen cores. In the separate form \\( \Delta E\_a \\) also contains the linear terms \\( \Delta T\_{ij} \\) and \\( -\int\bar v\tilde\phi\_i\tilde\phi\_j \\), which enter through B below. Using \\( V\_{eff} \\) where \\( V\_Q=V\_H \\) is needed, or the reverse, gives a
 Hamiltonian that is not the derivative of the energy. Test it with finite differences for each convention.
+
+## Collinear spin
+
+Everything that comes from the wavefunctions carries a spin index \\( \sigma \\): \\( \tilde n^\sigma \\), \\( \rho^{a\sigma}\_{ij} \\), \\( \hat n^\sigma \\).
+
+- Hartree, the local potential and the on-site Coulomb tensors use the sums over spin.
+- XC uses \\( n^\uparrow+\tilde n\_c/2 \\) and \\( n^\downarrow+\tilde n\_c/2 \\); on the atoms also \\( n\_c/2 \\) for each spin. GGA needs \\( \nabla n^\uparrow\cdot\nabla n^\uparrow \\),
+  \\( \nabla n^\uparrow\cdot\nabla n^\downarrow \\) and \\( \nabla n^\downarrow\cdot\nabla n^\downarrow \\), each including the core.
+- \\( V\_{eff} \\), \\( V\_Q \\) and D depend on spin; q does not:
+
+$$
+D^{a\sigma}\_{ij}=\int V^\sigma\_Q\\,Q^a\_{ij}(\mathbf r-\mathbf R\_a)\\,d\mathbf r+D^{0,a}\_{ij}+\frac{\partial\Delta E\_a}{\partial\rho^{a\sigma}\_{ij}}
+$$
 
 ## On-site evaluation
 
@@ -123,7 +138,8 @@ $$
 
 - With packed pairs (off-diagonal pairs counted twice) C is a symmetric matrix. For 18 projectors it is 171 × 171, shared by all atoms of the
   species, so the Coulomb part for all atoms is one matrix product.
-- In the augmented form \\( A=0 \\) and \\( B=0 \\), because core and nucleus are in \\( D^{ion} \\).
+- In the augmented form \\( A=0 \\) and \\( B=0 \\), because the Coulomb terms of core and nucleus are in \\( D^{ion} \\). XC keeps its core terms.
+- In the separate form B also takes \\( \Delta T\_{ij}-\int\bar v\tilde\phi\_i\tilde\phi\_j \\).
 - For magnetic systems the Coulomb part uses the total \\( \rho\_{ij} \\) only.
 
 XC is not polynomial. Evaluate \\( n\_L(r) \\), sum over L at the points of a Lebedev grid, call the functional on all points of all atoms
@@ -139,7 +155,8 @@ the discrete energy sum, so that energy and D agree to rounding and not only to 
 
 ## Tests
 
-- Finite differences: \\( \partial E/\partial\rho\_{ij} \\) for Coulomb and XC, every functional, both conventions, spin-polarized.
+- Finite differences: \\( \partial E/\partial\rho\_{ij} \\) for Coulomb and XC, every functional, both conventions, spin-polarized; also near \\( \rho=0 \\) with different
+  all-electron and pseudo cores.
 - \\( \tilde H\tilde\psi \\) is the derivative of the full energy (done for synthetic data in the script).
 - For \\( \rho\_{ij} \\) of the reference atom, the on-site energies agree with those of the generator, where the file has them.
 - Rotation of the density matrix leaves \\( \Delta E \\) unchanged (up to the angular grid for XC).

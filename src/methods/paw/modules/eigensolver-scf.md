@@ -26,6 +26,8 @@ $$
 | Early restart | when unconverged/lockable < 0.5 |
 
 - Orthonormalization falls back to an eigenvalue-based one when Cholesky fails, and reports how many vectors were dropped.
+- After a loss of rank the block is filled up with new independent vectors, orthogonalized with S, and H and S are applied to them. Otherwise start vectors that span an
+  invariant subspace of too small dimension give zero residuals and the missing bands are never found. More bands than plane waves is an error.
 - H Φ and S Φ are rotated together with Φ, never recomputed. This is why H and S are applied only to the new vectors.
 - The solver returns the residual norm per band and never reports an unconverged band as converged.
 - Later: a solver without a growing subspace (Chebyshev filter or RMM-DIIS) for large cells.
@@ -44,8 +46,16 @@ E=\sum\_nf\_n\varepsilon\_n-\int(V\_H+V\_{xc})\\,n-\sum\_{a,ij}\rho^a\_{ij}\frac
 {}+E\_H+E\_{xc}+\sum\_a\Delta E\_a+E\_{Ewald}-TS
 $$
 
-Here n and \\( \rho\_{ij} \\) are the output of the diagonalization and the subtracted potentials are those used in H; the energies are evaluated at the mixed input or at the output.
-The two choices differ in second order of the density error. Print the direct sum of terms as well; at convergence both agree.
+The potentials and the derivative of \\( \Delta E\_a \\) are those used in H, i.e. of the input density. The densities must be used consistently:
+
+| Estimator | n and \\( \rho\_{ij} \\) in the subtraction | n and \\( \rho\_{ij} \\) in the energies | Error |
+|---|---|---|---|
+| Direct functional of the output states | output | output | second order, from above for the exact minimum |
+| Harris type | input | input | second order |
+| Mixed choice | output | input (or reverse) | **first order: wrong** |
+
+Report the direct functional; the difference of the two consistent estimators is a measure of the remaining error. With spin, the sums run over \\( \sigma \\) with \\( V^\sigma \\) and \\( \rho^\sigma \\).
+Test both away from self-consistency; at convergence even the wrong combination agrees.
 
 ## Mixing
 
@@ -72,7 +82,7 @@ Non-self-consistent runs (bands, dense meshes for Wannier functions) use the sam
 
 ## Tests
 
-- Davidson against dense diagonalization: random Hermitian pencils, clustered and degenerate eigenvalues, more bands than independent start vectors.
+- Davidson against dense diagonalization: random Hermitian pencils, clustered and degenerate eigenvalues, exact eigenvectors duplicated in the start block.
 - Energy from the band sum equals the direct sum at convergence.
 - The converged energy does not depend on mixing, start vectors or a single-precision start.
 - Si, Al, Fe (magnetic), MgO: energies against QE.

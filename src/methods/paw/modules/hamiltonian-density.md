@@ -55,12 +55,17 @@ $$
   (as in `generate_rho_aug`). With shape functions the pair index is first reduced to L.
 - The adjoint operation gives the D matrix: \\( \int V Q^a\_{ij}=\sum\_{\mathbf G}V^{\*}\_{\mathbf G}Q\_{ij}(\mathbf G)e^{-i\mathbf G\cdot\mathbf R\_a} \\).
 - Symmetrize both \\( n\_{\mathbf G} \\) and \\( \rho^a\_{ij} \\) when only the irreducible k points are used.
+- With magnetic moments, the irreducible mesh and the symmetrization use the same subgroup: operations that map an atom to one with a different moment are dropped. Otherwise
+  opposite moments of equivalent atoms average to zero.
 
 ## Potentials
 
 $$
 V\_H(\mathbf G)=\frac{4\pi n\_{\mathbf G}}{G^2}\ (\mathbf G\ne0),\qquad E\_H=\frac{\Omega}{2}\sum\_{\mathbf G\ne0}\frac{4\pi|n\_{\mathbf G}|^2}{G^2}
 $$
+
+The cell is neutral. Dropping \\( \mathbf G=0 \\) in \\( E\_H \\), using \\( V\_{loc}(0) \\) above and the Ewald sum with background belong together. Charged cells need a stated
+convention for all three and are not covered. [Open]
 
 XC on the dense box with functionals from xcx. For GGA use the discrete adjoint of the gradient, so that the potential is the exact derivative
 of the discrete energy. [Open]: density and gradient thresholds that match QE.

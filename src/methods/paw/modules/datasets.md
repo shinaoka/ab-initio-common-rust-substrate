@@ -31,13 +31,18 @@ Lengths in bohr, energies in Ry. The items marked ✓ were checked on
 | `PP_CHI.k` | \\( r\chi\_k(r) \\), start wavefunctions | divide by r |
 | `PP_PAW core_energy` | core energy in Ry | × 1/2 |
 
-Checked relations, which the reader also verifies for every file:
+Checked relations. They hold for PAW files, which contain the partial waves:
 
 $$
 \langle\tilde p\_i|\tilde\phi\_j\rangle = \delta\_{ij},\qquad
 \int\_0^{r\_c} r^{l}\left[\phi\_i\phi\_j - \tilde\phi\_i\tilde\phi\_j - Q^{l}\_{ij}\right] r^2 dr = 0,\qquad
 q\_{ij} = \langle\phi\_i|\phi\_j\rangle-\langle\tilde\phi\_i|\tilde\phi\_j\rangle .
 $$
+
+The checks a reader can make depend on the kind. For ultrasoft files, which may lack the partial waves, only the integral of \\( Q^0\_{ij} \\) against `PP_Q`, for \\( l\_i=l\_j \\).
+For norm-conserving files neither; `PP_CHI` is a trial orbital and not dual to the projectors. Channels l of \\( Q^l\_{ij} \\) exist only for \\( |l\_i-l\_j|\le l\le l\_i+l\_j \\), \\( l+l\_i+l\_j \\) even.
+
+`PP_NLCC` is used only if the header has `core_correction="true"`. Some files contain a nonzero array with the flag off; the flag wins, with a warning.
 
 Points where files differ: `PP_BETA` arrays have a cutoff index that may be 0; `PP_QIJL` exists only with
 `q_with_l="true"`, older ultrasoft files store `PP_QIJ` with polynomial coefficients near the origin; numbers may use the
