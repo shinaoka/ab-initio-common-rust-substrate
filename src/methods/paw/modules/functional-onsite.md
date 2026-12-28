@@ -153,9 +153,11 @@ $$
 - In the separate form a program may store \\( B^{Coul}\_{ij}+\Delta T\_{ij}-\int\bar v\tilde\phi\_i\tilde\phi\_j \\) in place of B, because all three are linear. The comparison with the Poisson solution uses \\( B^{Coul} \\) alone.
 - For magnetic systems the Coulomb part uses the total \\( \rho\_{ij} \\) only.
 
-**Symmetry.** A fixed angular grid is not invariant under all operations of the crystal. Then D of equivalent atoms are not rotations of each other, and the reduction of the k mesh is not exact for the discrete H.
-Therefore the discrete on-site XC energy is averaged over the operations of the group used for the k reduction, and D is its derivative. (In practice: evaluate for the symmetrized \\( \rho\_{ij} \\), then average D over
-equivalent atoms and rotations.) Test: D of related atoms and H at related k points, with an operation that does not map the angular grid onto itself.
+**Symmetry.** An angular grid need not be invariant under the operations of the crystal. Then D of equivalent atoms are not rotations of each other, and the reduction of the k mesh is not exact for the discrete H.
+Therefore the angular grid of an atom is the union of the rotated grids (weights divided by their number) over the operations of the **start structure**. This grid is part of the definition of the discrete
+energy: it is the same with and without reduction of the k mesh, and it is kept during displacements and strains, also when they remove the symmetry. It puts no constraint on the density. Lebedev grids are already
+invariant for cubic axes, so only the missing rotations add points. For symmetric \\( \rho\_{ij} \\) the same values follow with less work: evaluate on one grid, then average D over equivalent atoms and rotations.
+Tests, with a rotation that does not map the original grid onto itself: D and single applications of H agree between reduced and full mesh; forces by differences for a displacement that breaks the symmetry.
 
 XC is not polynomial. Evaluate \\( n\_L(r) \\), sum over L at the points of a Lebedev grid, call the functional on all points of all atoms
 of a species at once, and project the potential back:

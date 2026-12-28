@@ -47,7 +47,8 @@ A\_{mn}(\mathbf k)=\langle\tilde\psi\_{m\mathbf k}|g\_n\rangle+\sum\_{a,i}P^{a\*
 $$
 
 This formula is for all-electron trial orbitals \\( g\_n \\) and needs the partial waves. For ultrasoft data without them, or when the trial is a pseudo-orbital such as `PP_CHI`, use
-\\( A\_{mn}(\mathbf k)=\langle\tilde\psi\_{m\mathbf k}|\tilde S|\tilde g\_{n\mathbf k}\rangle \\) with \\( \tilde g \\) normalized in the same metric. For PAW the two agree if \\( \tilde g \\) is the smooth partner of g.
+\\( A\_{mn}(\mathbf k)=\langle\tilde\psi\_{m\mathbf k}|\tilde S|\tilde g\_{n\mathbf k}\rangle \\) with \\( \tilde g \\) normalized in the same metric. For PAW, with \\( \tilde g \\) the smooth partner of g, the two agree only as far as the partial
+waves are complete; they are two definitions, each tested against itself, each with its own overlap matrix O.
 
 | Choice | Use |
 |---|---|
@@ -62,7 +63,7 @@ The projectability of a band is \\( p\_m=(A\\,O^{+}A^\dagger)\_{mm} \\) with the
 trials. Test: a duplicated trial changes nothing.
 Within a group of degenerate bands single values depend on the arbitrary basis chosen by the eigensolver. There the matrix \\( AO^+A^\dagger \\) of the group is diagonalized first, the states (rows of A, both ends of M) are
 rotated accordingly, and then the limits are applied. Test: a rotated doublet gives the same subspace.
-The band limit must not cut such a group: one more converged band is computed, and if the last exported band is degenerate with it, the run stops with a message, or the number of bands is raised for **all** k points of the spin (the files have one band count) and checked again.
+The band limit must not cut such a group: one more converged band is computed (unless the bands already exhaust the basis at that k), and if the last exported band is degenerate with it, the run stops with a message, or the number of bands is raised for **all** k points of the spin (the files have one band count) and checked again.
 
 The points of SCDM are selected once per spin, at one k point, and used for all others.
 

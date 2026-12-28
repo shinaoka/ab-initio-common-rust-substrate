@@ -179,6 +179,9 @@ def symm(a):
 
 
 DEL = [0.05 * (lambda t: t + t.transpose(1, 0, 2))(rng.normal(size=(5, 5, 9))) for _ in range(nat)]
+for d in DEL:                                         # positive monopole matrix, so that S is positive
+    m = rng.normal(size=(5, 5))
+    d[:, :, 0] = 0.02 * m @ m.T
 dS = [np.sqrt(4 * np.pi) * d[:, :, 0] for d in DEL]   # q is the monopole of the augmentation charge
 BB = [symm(rng.normal(size=(5, 5))) for _ in range(nat)]
 CC = []
@@ -257,6 +260,17 @@ NVAL = np.sum(f * norm(psi, pos))
 Q0 = [-np.eye(9)[0] * (NC[a][0].real + NVAL * x) / np.sqrt(4 * np.pi) for a, x in enumerate((0.6, 0.4))]
 check("separate: compensated density is neutral", abs(state(psi, pos, False)[7][0]) * vol, 1e-12)
 check("augmented: integral of n is the electron number", abs(state(psi, pos, True)[7][0].real * vol - NVAL), 1e-12)
+# occupied orthonormal states: S positive, C^+ S C = 1 for each spin, electron number from the occupations alone
+ortho = psi.copy()
+smin = np.inf
+for s in (0, 1):
+    c = psi[:, SP == s]
+    pr = [np.conj(TI * np.exp(-1j * K @ p)[:, None]).T for p in pos]
+    gram = np.conj(c).T @ c + sum(np.conj(q @ c).T @ dS[a] @ (q @ c) for a, q in enumerate(pr))
+    ortho[:, SP == s] = c @ np.linalg.inv(np.linalg.cholesky(gram)).conj().T
+smat = np.eye(sel.size) + sum(np.conj(q).T @ dS[a] @ q for a, q in enumerate(pr))
+check("S is positive definite", -np.linalg.eigvalsh(smat)[0], 0.0)
+check("augmented: electron number of orthonormal states", abs(state(ortho, pos, True)[7][0].real * vol - f.sum()), 1e-12)
 check("adding a constant to V changes D by the constant times q",
       max(np.max(abs(DEL[a] @ np.eye(9)[0] * GF[0, 0].real - dS[a])) for a in range(nat)), 1e-12)
 

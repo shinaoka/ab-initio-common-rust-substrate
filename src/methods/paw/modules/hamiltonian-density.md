@@ -35,7 +35,7 @@ $$
 Radial integrals are tabulated on a fine q mesh once per species and interpolated by splines, so that a change of the cell needs no new integrals.
 Each table knows its range of q and leaves room for strain: with fixed G lists a compressed cell has larger \\( |\mathbf G| \\). Beyond the range the table is extended; it never extrapolates.
 For \\( V\_{loc} \\) the spline holds the regular short-range transform with its own limit at zero; the special value \\( V\_{loc}(0) \\) above is stored apart. SIRIUS puts it into the first knot of a spline of a function
-that vanishes there, so its interpolated values are wrong near zero; the error decays over the following intervals. It is compared at nonzero knots only. Test: a small nonzero q against direct quadrature.
+that vanishes there, so its interpolated values are wrong near zero; the error decays over the following intervals. It is compared at nonzero knots only, with the same last radial point: SIRIUS cuts the integral at `pseudo_grid_cutoff` (10 bohr by default). Test: a small nonzero q against direct quadrature.
 The sum over atoms multiplies by \\( e^{-i\mathbf G\cdot\mathbf R\_a} \\). [Open]: upper limit of the \\( V\_{loc} \\) integral used by QE; the result depends on
 it at the level of the target accuracy.
 
@@ -78,8 +78,11 @@ The following holds for the augmented form; in the separate form \\( \tilde\rho 
 convention for all three and are not covered. [Open]
 
 XC on the dense box with functionals from xcx. **Inadmissible densities.** After mixing, or with negative occupations, n or one spin density can be negative at a point. The rule must be one function of the input, on the dense grid and on the atoms alike: XC is evaluated
-at \\( (n\_\sigma)\_+=\max(n\_\sigma,0) \\), and the potential is the derivative of **this** energy, so it is zero for a spin whose density was cut (for GGA the derivative of the cut is applied after the adjoint of
-the gradient). The charge itself is not changed. A step in which the cut charge exceeds a threshold is repeated with less mixing. SIRIUS cuts the densities but returns the uncut derivative: no reference there.
+at \\( g(n\_\sigma) \\) with \\( g(x)=x \\) for \\( x\ge\delta \\), \\( (x+\delta)^2/4\delta \\) for \\( |x|<\delta \\) and 0 below, a continuously differentiable cut with a small fixed δ. A sharp \\( \max(x,0) \\) would have two
+different derivatives at full polarization. The potential is the derivative of **this** energy, with the factor \\( g'(n\_\sigma) \\) (for GGA the derivative of the cut is applied after the adjoint of
+the gradient). The charge itself is not changed. If mixing produces a cut charge above a threshold, the step is repeated with less mixing, a limited number of times. If the input or the converged density itself
+exceeds it, less mixing cannot help: the run stops with an error that states the cut charge. SIRIUS cuts the densities but returns the uncut derivative: no reference for any field in which the cut is active anywhere, since gradients and projections spread the
+difference to other points.
 
 With collinear spin the field \\( (V\_{xc}^\uparrow-V\_{xc}^\downarrow)/2 \\) is used directly. It is not zero where the magnetization is zero: gradient terms contribute there. SIRIUS sets it to zero for \\( |m|<10^{-8} \\)
 (`potential/xc.cpp`), so its values at such points are no reference. Test: constant n and \\( m=a(1-\cos Gx) \\), derivative of the discrete energy with respect to a component of m.
