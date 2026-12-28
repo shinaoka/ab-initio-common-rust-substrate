@@ -142,9 +142,9 @@ because they have different layouts after the FFT. `RecipField` fixes one conven
 the mixing chapter uses the unnormalized forward transform, and the conversion is a named function, not a convention left to callers.
 If a half-spectrum (real-to-complex) layout is used, inner products weight the conjugate pairs explicitly.
 
-GGA needs gradients by a 27-point polynomial fit, applied twice (gradient of the density, then divergence of
+GGA needs gradients by the default orientation-independent Voronoi-neighbour rule of the [grid](../modules/grid-poisson-xc.md) chapter (§4.5), applied twice (gradient of the density, then divergence of
 \\( \partial e/\partial \nabla n \\)). A `Halo` plan exchanges a layer of width 1 **including edge and corner points**
-(non-orthogonal cells use them), once per pass and spin. The 27 by 27 fit matrix is replicated in `GridSpec`.
+(non-orthogonal cells use them), once per pass and spin; this covers a reduced grid basis, where all Voronoi neighbours lie in the 27-point stencil. Otherwise a wider halo is needed or the grid is rejected. The Voronoi face areas and weights depend only on the grid metric and are replicated in `GridSpec`. The 27-point polynomial fit remains as a non-default comparison option for reference fixtures.
 
 Constant fields built once per structure by scatter-add through `AtomSpheres`:
 
