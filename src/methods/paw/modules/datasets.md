@@ -43,6 +43,16 @@ $$
 The checks a reader can make depend on the kind. For ultrasoft files, which may lack the partial waves, only the integral of \\( Q^0\_{ij} \\) against `PP_Q`, for \\( l\_i=l\_j \\).
 For norm-conserving files neither; `PP_CHI` is a trial orbital and not dual to the projectors. Channels l of \\( Q^l\_{ij} \\) exist only for \\( |l\_i-l\_j|\le l\le l\_i+l\_j \\), \\( l+l\_i+l\_j \\) even.
 
+[Design] Tail check for `PP_LOCAL`: with \\( \delta = |r V\_{loc}(r) + 2Z\_v| \\) in Ry·bohr, evaluated at the first radial grid point with \\( r \ge 8 \\) bohr, or at the last grid point if the grid ends earlier:
+
+| \\( \delta \\) (Ry·bohr) | Reader |
+|---|---|
+| \\( \delta > 10^{-3} \\) | error: wrong unit, wrong valence charge or no Coulomb tail |
+| \\( 10^{-6} < \delta \le 10^{-3} \\) | warning stating \\( \delta \\), the radius and the file; the file is read |
+| \\( \delta \le 10^{-6} \\) | accepted |
+
+A file in the wrong unit gives \\( \delta \ge 1 \\), so \\( 10^{-3} \\) catches unit mistakes while accepting files whose tail has not reached \\( 10^{-6} \\) at the check radius (for example grids ending before 8 bohr); how much a remaining tail changes the energy is determined by comparison with the reference programs on the same file, not by this check. The stricter \\( 10^{-6} \\) bound in `tools/check_upf_conventions.py` is specific to `Si.pbe-n-kjpaw_psl.1.0.0.UPF` to verify its Ry unit, not a requirement on datasets.
+
 `PP_NLCC` is used only if the header has `core_correction="true"`. Some files contain a nonzero array with the flag off; the flag wins, with a warning.
 
 A `cutoff_radius_index` of 0 for a projector means "not given", not "empty": the whole array is used, without trailing zeros (as in SIRIUS).
