@@ -46,8 +46,8 @@ $$
 ## Occupations
 
 Fixed, Gaussian, Fermi–Dirac, Methfessel–Paxton and Marzari–Vanderbilt smearing. The chemical potential is found by bisection over a bracket; the
-nonmonotonic schemes can have several roots. Rule: the root nearest to the μ of Gaussian smearing with the same width; two equally near roots are an error. Finding it needs all sign changes in a neighbourhood of that μ, not one bisection
-from an arbitrary bracket: for two levels at ±2w and one electron, first-order Methfessel–Paxton has roots at 0 and on both sides. The result must not depend on the bracket. The energy contains \\( -TS \\), and forces are derivatives of this free energy.
+nonmonotonic schemes can have several roots. Rule: the root nearest to the μ of Gaussian smearing with the same width; two equally near roots are an error. Finding it needs, in a neighbourhood of that μ: the value at that μ itself, all sign changes, and the extrema of N(μ), where two roots merge
+without a sign change (accepted if N agrees within the tolerance). One bisection from an arbitrary bracket is not enough: for two levels at ±2w and one electron, first-order Methfessel–Paxton has roots at 0 and on both sides. The result must not depend on the bracket. The energy contains \\( -TS \\), and forces are derivatives of this free energy.
 Occupation and entropy term must be derived as a pair for each scheme. For Methfessel–Paxton SIRIUS (`dft/smearing.cpp`) is no reference: its entropy lacks the factor of the width and its
 occupations are cut off at zero. Test: scaling all
 energies and the width by a factor scales F by the same factor.
@@ -82,7 +82,8 @@ Test both away from self-consistency; at convergence even the wrong combination 
 
 ## Mixing
 
-The mixed vector is \\( (n\_{\mathbf G},\ m\_{\mathbf G},\ \rho^a\_{ij}) \\). SIRIUS also mixes the on-site densities on the radial mesh. They are linear functions of
+The mixed vector is \\( (n\_{\mathbf G},\ m\_{\mathbf G},\ \rho^a\_{ij}) \\), with \\( \rho^a\_{ij} \\) of PAW atoms only: for the others the next H depends on the augmented density alone, and their \\( \rho^a\_{ij} \\) take part neither in the
+mixing nor in the norm. SIRIUS also mixes the on-site densities on the radial mesh. They are linear functions of
 \\( \rho^a\_{ij} \\), so this carries no extra information and is left out.
 
 - Anderson/Pulay mixing with a history of 8, solved by a stable least-squares method. SIRIUS default: Anderson, β = 0.7.

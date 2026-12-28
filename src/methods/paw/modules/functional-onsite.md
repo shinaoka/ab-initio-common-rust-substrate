@@ -153,6 +153,10 @@ $$
 - In the separate form a program may store \\( B^{Coul}\_{ij}+\Delta T\_{ij}-\int\bar v\tilde\phi\_i\tilde\phi\_j \\) in place of B, because all three are linear. The comparison with the Poisson solution uses \\( B^{Coul} \\) alone.
 - For magnetic systems the Coulomb part uses the total \\( \rho\_{ij} \\) only.
 
+**Symmetry.** A fixed angular grid is not invariant under all operations of the crystal. Then D of equivalent atoms are not rotations of each other, and the reduction of the k mesh is not exact for the discrete H.
+Therefore the discrete on-site XC energy is averaged over the operations of the group used for the k reduction, and D is its derivative. (In practice: evaluate for the symmetrized \\( \rho\_{ij} \\), then average D over
+equivalent atoms and rotations.) Test: D of related atoms and H at related k points, with an operation that does not map the angular grid onto itself.
+
 XC is not polynomial. Evaluate \\( n\_L(r) \\), sum over L at the points of a Lebedev grid, call the functional on all points of all atoms
 of a species at once, and project the potential back:
 

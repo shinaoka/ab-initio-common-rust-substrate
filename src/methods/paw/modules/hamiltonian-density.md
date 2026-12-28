@@ -35,7 +35,7 @@ $$
 Radial integrals are tabulated on a fine q mesh once per species and interpolated by splines, so that a change of the cell needs no new integrals.
 Each table knows its range of q and leaves room for strain: with fixed G lists a compressed cell has larger \\( |\mathbf G| \\). Beyond the range the table is extended; it never extrapolates.
 For \\( V\_{loc} \\) the spline holds the regular short-range transform with its own limit at zero; the special value \\( V\_{loc}(0) \\) above is stored apart. SIRIUS puts it into the first knot of a spline of a function
-that vanishes there, so its values below the first q step are no reference. Test: a small nonzero q against direct quadrature.
+that vanishes there, so its interpolated values are wrong near zero; the error decays over the following intervals. It is compared at nonzero knots only. Test: a small nonzero q against direct quadrature.
 The sum over atoms multiplies by \\( e^{-i\mathbf G\cdot\mathbf R\_a} \\). [Open]: upper limit of the \\( V\_{loc} \\) integral used by QE; the result depends on
 it at the level of the target accuracy.
 
@@ -77,7 +77,11 @@ $$
 The following holds for the augmented form; in the separate form \\( \tilde\rho \\) is neutral by itself and there is no Ewald sum. The cell is neutral. Dropping \\( \mathbf G=0 \\) in \\( E\_H \\), using \\( V\_{loc}(0) \\) above and the Ewald sum with background belong together. Charged cells need a stated
 convention for all three and are not covered. [Open]
 
-XC on the dense box with functionals from xcx. With collinear spin the field \\( (V\_{xc}^\uparrow-V\_{xc}^\downarrow)/2 \\) is used directly. It is not zero where the magnetization is zero: gradient terms contribute there. SIRIUS sets it to zero for \\( |m|<10^{-8} \\)
+XC on the dense box with functionals from xcx. **Inadmissible densities.** After mixing, or with negative occupations, n or one spin density can be negative at a point. The rule must be one function of the input, on the dense grid and on the atoms alike: XC is evaluated
+at \\( (n\_\sigma)\_+=\max(n\_\sigma,0) \\), and the potential is the derivative of **this** energy, so it is zero for a spin whose density was cut (for GGA the derivative of the cut is applied after the adjoint of
+the gradient). The charge itself is not changed. A step in which the cut charge exceeds a threshold is repeated with less mixing. SIRIUS cuts the densities but returns the uncut derivative: no reference there.
+
+With collinear spin the field \\( (V\_{xc}^\uparrow-V\_{xc}^\downarrow)/2 \\) is used directly. It is not zero where the magnetization is zero: gradient terms contribute there. SIRIUS sets it to zero for \\( |m|<10^{-8} \\)
 (`potential/xc.cpp`), so its values at such points are no reference. Test: constant n and \\( m=a(1-\cos Gx) \\), derivative of the discrete energy with respect to a component of m.
 For GGA use the discrete adjoint of the gradient, so that the potential is the exact derivative
 of the discrete energy. [Open]: density and gradient thresholds that match QE.

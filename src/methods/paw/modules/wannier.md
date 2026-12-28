@@ -34,7 +34,7 @@ $$
   \\( c\_{\mathbf k'+\mathbf G\_0,\mathbf G}=c\_{\mathbf k',\mathbf G+\mathbf G\_0} \\). P does not change.
 - \\( Q\_{ij}(\mathbf 0)=q\_{ij} \\). For ultrasoft data use the transform of the augmentation function, also when the file happens to contain partial waves.
 - For PAW data the overlap transform is **not** the \\( Q\_{ij}(\mathbf G) \\) of the SCF. The SCF uses the augmentation function of the file, which has the same moments but a different shape; the two transforms
-  agree at \\( \mathbf b=0 \\) only. [Open]: which of the two QE uses for PAW in its interface to Wannier90; settle it by a black-box run before comparing spreads.
+  agree at \\( \mathbf b=0 \\) only. [Open]: which of the two QE uses for PAW in its interface to Wannier90; settle it by a black-box run before comparing spreads: read the smooth states and the overlaps of the **same** QE run, compute M with both transforms from these states, and see which agrees.
 - One matrix product per pair (k, b). No FFT is needed.
 
 The partial-wave expansion, the limit \\( \mathbf b\to0 \\) and the change of M by \\( e^{-i\mathbf b\cdot\mathbf t} \\) under a translation of the crystal by t are checked in
@@ -62,7 +62,7 @@ The projectability of a band is \\( p\_m=(A\\,O^{+}A^\dagger)\_{mm} \\) with the
 trials. Test: a duplicated trial changes nothing.
 Within a group of degenerate bands single values depend on the arbitrary basis chosen by the eigensolver. There the matrix \\( AO^+A^\dagger \\) of the group is diagonalized first, the states (rows of A, both ends of M) are
 rotated accordingly, and then the limits are applied. Test: a rotated doublet gives the same subspace.
-The band limit must not cut such a group: one more converged band is computed, and if the last exported band is degenerate with it, the group is completed or the run stops with a message.
+The band limit must not cut such a group: one more converged band is computed, and if the last exported band is degenerate with it, the run stops with a message, or the number of bands is raised for **all** k points of the spin (the files have one band count) and checked again.
 
 The points of SCDM are selected once per spin, at one k point, and used for all others.
 

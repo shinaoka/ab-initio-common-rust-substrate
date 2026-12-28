@@ -178,8 +178,8 @@ def symm(a):
     return a + a.T
 
 
-dS = [0.1 * symm(rng.normal(size=(5, 5))) for _ in range(nat)]
-DEL = [0.2 * (lambda t: t + t.transpose(1, 0, 2))(rng.normal(size=(5, 5, 9))) for _ in range(nat)]
+DEL = [0.05 * (lambda t: t + t.transpose(1, 0, 2))(rng.normal(size=(5, 5, 9))) for _ in range(nat)]
+dS = [np.sqrt(4 * np.pi) * d[:, :, 0] for d in DEL]   # q is the monopole of the augmentation charge
 BB = [symm(rng.normal(size=(5, 5))) for _ in range(nat)]
 CC = []
 for _ in range(nat):
@@ -251,6 +251,14 @@ def norm(c, pos):
     P = [np.conj(TI * np.exp(-1j * K @ p)[:, None]).T @ c for p in pos]
     return np.sum(abs(c) ** 2, 0) + sum(np.einsum("in,ij,jn->n", np.conj(P[a]), dS[a], P[a]).real for a in range(nat))
 
+
+# neutral compensated density in the separate form: the fixed monopoles carry core minus nuclear charge
+NVAL = np.sum(f * norm(psi, pos))
+Q0 = [-np.eye(9)[0] * (NC[a][0].real + NVAL * x) / np.sqrt(4 * np.pi) for a, x in enumerate((0.6, 0.4))]
+check("separate: compensated density is neutral", abs(state(psi, pos, False)[7][0]) * vol, 1e-12)
+check("augmented: integral of n is the electron number", abs(state(psi, pos, True)[7][0].real * vol - NVAL), 1e-12)
+check("adding a constant to V changes D by the constant times q",
+      max(np.max(abs(DEL[a] @ np.eye(9)[0] * GF[0, 0].real - dS[a])) for a in range(nat)), 1e-12)
 
 for name, aug in (("separate", False), ("augmented", True)):
     ph, u, P, rho, Q, xc, nl, rg = state(psi, pos, aug)
