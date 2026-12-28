@@ -34,7 +34,7 @@ $$
   \\( c\_{\mathbf k'+\mathbf G\_0,\mathbf G}=c\_{\mathbf k',\mathbf G+\mathbf G\_0} \\). P does not change.
 - \\( Q\_{ij}(\mathbf 0)=q\_{ij} \\). For ultrasoft data use the transform of the augmentation function, also when the file happens to contain partial waves.
 - For PAW data the overlap transform is **not** the \\( Q\_{ij}(\mathbf G) \\) of the SCF. The SCF uses the augmentation function of the file, which has the same moments but a different shape; the two transforms
-  agree at \\( \mathbf b=0 \\) only. [Open]: which of the two QE uses for PAW in its interface to Wannier90; settle it by a black-box run before comparing spreads: read the smooth states and the overlaps of the **same** QE run, compute M with both transforms from these states, and see which agrees. Compare the complex matrices, with the same bands, gauge and origin: singular values and spreads do not see a phase \\( e^{-i\mathbf b\cdot\mathbf t} \\), which displaces the centres.
+  agree at \\( \mathbf b=0 \\) only. [Open]: which of the two QE uses for PAW in its interface to Wannier90; settle it by a black-box run before comparing spreads: read the smooth states and the overlaps of the **same** QE run, compute M with both transforms from these states, and see which agrees. First check that the two predictions differ by more than twice the tolerance on at least one link; then exactly one of them must agree with QE. If none does, that is the result. Compare the complex matrices, with the same bands, gauge and origin: singular values and spreads do not see a phase \\( e^{-i\mathbf b\cdot\mathbf t} \\), which displaces the centres.
 - One matrix product per pair (k, b). No FFT is needed.
 
 The partial-wave expansion, the limit \\( \mathbf b\to0 \\) and the change of M by \\( e^{-i\mathbf b\cdot\mathbf t} \\) under a translation of the crystal by t are checked in
@@ -71,6 +71,8 @@ For freezing and excluding bands only this pseudo form is used (smooth trials, m
 on the trial space maps the space of the bands into itself, so this is no test for missing bands. With all-electron trials and an incomplete set of partial
 waves it is not one, because the states are normalized with S and not with the reconstructed functions; \\( p\_m \\) can exceed 1. Such an A may be exported as a start. Tests, with an incomplete set of partial waves too: the projector in the full
 basis is idempotent; the restricted matrix lies between 0 and 1 and does not change when a trial is duplicated; one band \\( e\_1 \\) and one trial \\( (e\_1+e\_2)/\sqrt2 \\) with S = 1 give 1/2.
+
+The choice follows the **kind** of the dataset, not the presence of partial waves: an ultrasoft file may contain partial waves, but nothing guarantees that they reconstruct the state, so the all-electron form is for PAW only.
 
 SCDM selects real-space points from the smooth functions; the phases are only a start, so the on-site part may be left out there.
 

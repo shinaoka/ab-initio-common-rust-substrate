@@ -155,7 +155,9 @@ $$
 
 **Symmetry.** An angular grid need not be invariant under the operations of the crystal. Then D of equivalent atoms are not rotations of each other, and the reduction of the k mesh is not exact for the discrete H.
 Therefore the angular grid of an atom is the union of the rotated grids (weights divided by their number) over the operations of the **start structure**. This grid is part of the definition of the discrete
-energy: it is the same with and without reduction of the k mesh, and it is kept during displacements and strains, also when they remove the symmetry. It puts no constraint on the density. Lebedev grids are already
+energy: it is the same with and without reduction of the k mesh, and it is kept during displacements and strains, also when they remove the symmetry. It puts no constraint on the density.
+When the cell changes, an operation W in fractional coordinates acts in space as \\( AWA^{-1} \\), which can differ from its action at the start. For the reduction of the k mesh an operation is kept only if this current
+rotation also maps the angular grids (points and weights) onto each other; otherwise the full mesh is used. Test: a rigidly rotated cell with a nonspherical on-site density, H from reduced and full mesh. Lebedev grids are already
 invariant for cubic axes, so only the missing rotations add points. If \\( \rho\_{ij} \\) of the atoms is symmetric under **all** operations that generated the grid, the same values follow with less work (after a loss of symmetry it is not, and the full grid is used): evaluate on one grid, then average D over equivalent atoms and rotations.
 The energy is defined as the mean of the energies of the rotated grids, each with its own angular gradient; then the average of the derivatives is the derivative of this mean, also where the density is cut.
 Tests, with a rotation that does not map the original grid onto itself: D and single applications of H agree between reduced and full mesh; forces by differences for a displacement that breaks the symmetry.

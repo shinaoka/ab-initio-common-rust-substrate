@@ -85,7 +85,8 @@ the gradient). The charge itself is not changed. If mixing produces a cut charge
 exceeds it, less mixing cannot help: the run stops with an error that states the cut charge. SIRIUS cuts the densities but returns the uncut derivative: no reference for any field in which the cut is active anywhere, since gradients and projections spread the
 difference to other points. Replays of GGA on the dense grid use whole fields with both spin densities above δ and, for the magnetic part, |m| above the SIRIUS threshold.
 On an atom (LDA) this cannot be asked everywhere: beyond the range of the partial waves the all-electron density of a file can be exactly zero. There it is enough that the pair functions are zero, so that the points do
-not contribute to D; the energy of the core alone is compared separately.
+not contribute to D; the energy of the core alone is compared separately. For a magnetic replay the points with \\( 0<|m|\le10^{-8} \\), where SIRIUS drops the
+field, must not contribute to D within the tolerance; otherwise use equal spins.
 
 With collinear spin the field \\( (V\_{xc}^\uparrow-V\_{xc}^\downarrow)/2 \\) is used directly. It is not zero where the magnetization is zero: gradient terms contribute there. SIRIUS sets it to zero for \\( |m|<10^{-8} \\)
 (`potential/xc.cpp`), so its values at such points are no reference. Test: constant n and \\( m=a(1-\cos Gx) \\), derivative of the discrete energy with respect to a component of m.
