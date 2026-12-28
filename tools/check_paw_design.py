@@ -142,7 +142,7 @@ for l in range(3):
 DIJL = np.einsum("r,Lr,ijLr->ijL", w, r ** (2 + LL[:, None]), PAIR[1] - PAIR[2])
 PT = PAIR[2] + DIJL[..., None] * g[LL]
 err = 0
-for a, b in [(0, 0), (0, 5), (3, 9), (7, 7), (11, 4), (len(pairs) - 1, 2)]:
+for a, b in itertools.combinations_with_replacement(range(len(pairs)), 2):
     (i, j), (m, n) = pairs[a], pairs[b]
     c = 0.5 * sum(coul(LL[L], PAIR[1][i, j, L], PAIR[1][m, n, L]) - coul(LL[L], PT[i, j, L], PT[m, n, L]) for L in range(9))
     err = max(err, abs(c - C[a, b]))

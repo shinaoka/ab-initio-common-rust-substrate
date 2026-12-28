@@ -32,8 +32,8 @@ $$
 - Links are complex, also between states at Γ: with \\( \mathbf b=\mathbf G\_0 \\) the shifted coefficients have no symmetry under \\( \mathbf G\to-\mathbf G \\). They are computed on the full sphere.
 - If \\( \mathbf k+\mathbf b \\) leaves the mesh by a reciprocal vector \\( \mathbf G\_0 \\), shift the coefficients:
   \\( c\_{\mathbf k'+\mathbf G\_0,\mathbf G}=c\_{\mathbf k',\mathbf G+\mathbf G\_0} \\). P does not change.
-- \\( Q\_{ij}(\mathbf 0)=q\_{ij} \\). For ultrasoft data without partial waves use the transform of the augmentation function.
-- For PAW data this is **not** the \\( Q\_{ij}(\mathbf G) \\) of the SCF. The SCF uses the augmentation function of the file, which has the same moments but a different shape; the two transforms
+- \\( Q\_{ij}(\mathbf 0)=q\_{ij} \\). For ultrasoft data use the transform of the augmentation function, also when the file happens to contain partial waves.
+- For PAW data the overlap transform is **not** the \\( Q\_{ij}(\mathbf G) \\) of the SCF. The SCF uses the augmentation function of the file, which has the same moments but a different shape; the two transforms
   agree at \\( \mathbf b=0 \\) only. [Open]: which of the two QE uses for PAW in its interface to Wannier90; settle it by a black-box run before comparing spreads.
 - One matrix product per pair (k, b). No FFT is needed.
 
@@ -57,6 +57,9 @@ This formula is for all-electron trial orbitals \\( g\_n \\) and needs the parti
 
 Projectability disentanglement is more than a start: from the projectabilities, bands are frozen, excluded or left free at each k point, and the disentanglement keeps these sets in every iteration.
 A large A only favours a band in the first iteration. Test: a frozen state stays and an excluded state stays out, also when the spread prefers otherwise.
+
+The projectability of a band is \\( p\_m=(A\\,O^{+}A^\dagger)\_{mm} \\) with the overlaps O of the trial orbitals in the same metric at each k (pseudo-inverse, dependent directions removed). \\( \sum\_n|A\_{mn}|^2 \\) is wrong for overlapping
+trials. Test: a duplicated trial changes nothing.
 
 SCDM selects real-space points from the smooth functions; the phases are only a start, so the on-site part may be left out there.
 

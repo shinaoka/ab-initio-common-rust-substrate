@@ -10,8 +10,10 @@ $$
 - Wavefunction sphere: \\( |\mathbf k+\mathbf G|^2/2\le E\_{wfc} \\). Density sphere: \\( |\mathbf G|^2/2\le E\_{\rho} \\), at least \\( 4E\_{wfc} \\); more for augmentation charges.
 - Two FFT boxes. The coarse box holds products of two wavefunctions, the dense box holds the density sphere. \\( V\_{eff} \\) is brought to the coarse
   box by dropping Fourier components, and the smooth density goes to the dense box by zero padding. The two steps are adjoint to each other.
-- On even grids all components in the Nyquist planes (any index equal to N/2) are zero, in fields and in their adjoints, or the grid is chosen so that the sphere does not reach them. Removing only the
-  self-conjugate points is not enough: (N/2, 1, 0) and (N/2, −1, 0) get the same phase under a translation and the field is no longer real.
+- The coarse box is large enough if every **difference** of two retained wavefunction components lies strictly inside it (index below N/2 in absolute value); the dense box if the density sphere does. A grid
+  chosen by the program satisfies this; a smaller explicit grid is rejected. Setting components in the Nyquist planes to zero is no substitute: with retained components at ±N/4 the matrix element of H for
+  their difference N/2 would be lost, and the adjointness test would not notice. Test: this case against a matrix built from the dense components of \\( V\_{eff} \\).
+- In the dense box, components in the Nyquist planes (any index equal to N/2) lie outside the sphere and are zero, in fields and adjoints: (N/2, 1, 0) and (N/2, −1, 0) get the same phase under a translation and the field is no longer real.
 
 ## Atomic quantities in reciprocal space [Public]
 
@@ -31,6 +33,9 @@ V\_{loc}(0)=\frac{4\pi}{\Omega}\int r^2\Big(V\_{loc}(r)+\frac{Z\_v}{r}\Big)dr
 $$
 
 Radial integrals are tabulated on a fine q mesh once per species and interpolated by splines, so that a change of the cell needs no new integrals.
+Each table knows its range of q and leaves room for strain: with fixed G lists a compressed cell has larger \\( |\mathbf G| \\). Beyond the range the table is extended; it never extrapolates.
+For \\( V\_{loc} \\) the spline holds the regular short-range transform with its own limit at zero; the special value \\( V\_{loc}(0) \\) above is stored apart. SIRIUS puts it into the first knot of a spline of a function
+that vanishes there, so its values below the first q step are no reference. Test: a small nonzero q against direct quadrature.
 The sum over atoms multiplies by \\( e^{-i\mathbf G\cdot\mathbf R\_a} \\). [Open]: upper limit of the \\( V\_{loc} \\) integral used by QE; the result depends on
 it at the level of the target accuracy.
 

@@ -24,7 +24,7 @@ $$
 
 | Parameter | SIRIUS default |
 |---|---|
-| Maximum subspace | 2 \\( N\_b \\) |
+| Maximum subspace | 2 \\( N\_b \\), where \\( N\_b \\) counts **all** bands of the block including the added ones; at least one block of residuals must fit, up to the dimension of the problem |
 | Steps | 20 |
 | Convergence | change of the eigenvalue, \\( 10^{-2} \\) Ha at the start, tightened during the SCF |
 | Early restart | when more than 5 bands can be locked and unconverged/lockable < 0.5 |
@@ -48,7 +48,8 @@ Occupation and entropy term must be derived as a pair for each scheme. For Methf
 energies and the width by a factor scales F by the same factor.
 At fixed eigenvalues and width, \\( \partial F/\partial N=\mu \\) with \\( F=\sum f\varepsilon-TS \\) for smeared occupations. For fixed occupations of an insulator μ is any value in the gap.
 
-With smearing the number of bands must cover the tail of the occupations. If the electron number equals or exceeds the capacity of the bands there is no root: an error. Otherwise the distance
+With smearing the number of bands must cover the tail of the occupations. If the electron number equals or exceeds the nominal capacity of the bands the program stops: too few bands. (With
+Methfessel–Paxton or cold smearing μ may still exist, since occupations can exceed one; it would be meaningless.) Otherwise the distance
 \\( (\varepsilon\_{top}-\mu)/w \\) of the highest band at **every** k point and spin is compared with a bound for the remaining occupation and entropy; bands are added or a warning is given. The value of the
 occupation itself is no test: with Methfessel–Paxton it changes sign and can vanish. Occupations above one or below zero are normal there.
 
@@ -69,7 +70,8 @@ The potentials and the derivative of \\( \Delta E\_a \\) are those used in H, i.
 | Harris type | input | input | second order |
 | Mixed choice | output | input (or reverse) | **first order: wrong** |
 
-Report the direct functional; the difference of the two consistent estimators is a diagnostic of the remaining error, not a stopping criterion (see Mixing).
+Both sides cost something: D needs XC at the input, the direct functional a second evaluation of XC (dense grid and atoms) at the output. During the iteration the Harris value may be reported instead, labelled as such; at
+convergence report the direct functional; the difference of the two consistent estimators is a diagnostic of the remaining error, not a stopping criterion (see Mixing).
 The direct functional is an upper bound of the **minimum** (not of any other stationary state) only for occupations that are variational and admissible (fixed, Fermi–Dirac); with Methfessel–Paxton smearing its sign means nothing. With spin, the sums run over \\( \sigma \\) with \\( V^\sigma \\) and \\( \rho^\sigma \\).
 Test both away from self-consistency; at convergence even the wrong combination agrees.
 

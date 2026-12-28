@@ -28,6 +28,7 @@ $$
 
 With real harmonics and collinear spin only the real symmetric part of \\( \rho\_{ij} \\) enters.
 In all chapters of the PAW part \\( Y\_L \\) means the **real** harmonics, called \\( S\_{lm} \\) in [Notation](../../../conventions/notation.md); the letter S is the overlap here.
+Order and signs are those of the notation chapter (\\( l=1 \\): +x, +y, +z). SIRIUS uses other signs, e.g. for \\( p\_x \\): its projectors, D, q and \\( \rho \\) are converted before a comparison; test an s–p element.
 \\( G\_{ijL} \\) are real Gaunt coefficients; \\( L \\) stands for \\( (l,m) \\).
 
 ## Two conventions
@@ -169,7 +170,7 @@ the discrete energy sum, so that energy and D agree to rounding and not only to 
 - Finite differences: \\( \partial E/\partial\rho\_{ij} \\) for Coulomb and XC, every functional, both conventions, spin-polarized; also near \\( \rho=0 \\) with different
   all-electron and pseudo cores.
 - \\( \tilde H\tilde\psi \\) is the derivative of the full energy (done for synthetic data in the script).
-- For \\( \rho\_{ij} \\) of the reference atom, the on-site energies agree with those of the generator, where the file has them.
+- For \\( \rho\_{ij} \\) of the reference atom (from `PP_OCCUPATIONS`), the on-site energies agree with those of the generator, where the file has them.
 - A rotation in space, applied to \\( \rho\_{ij} \\) by the rotation matrices of the real harmonics within each l and without mixing radial channels, leaves \\( \Delta E \\) unchanged (up to the
   angular grid for XC).
 - D and on-site energies against SIRIUS for one Si, one O and one transition-metal dataset.

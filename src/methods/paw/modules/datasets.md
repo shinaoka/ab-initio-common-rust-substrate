@@ -30,6 +30,7 @@ Lengths in bohr, energies in Ry. The items marked ✓ were checked on
 | `PP_RHOATOM` | \\( 4\pi r^2 \rho\_{at}(r) \\) ✓ | divide by \\( 4\pi r^2 \\) |
 | `PP_CHI.k` | \\( r\chi\_k(r) \\), start wavefunctions | divide by r |
 | `PP_PAW core_energy` | core energy in Ry | × 1/2 |
+| `PP_OCCUPATIONS` in `PP_PAW` | occupation of each projector channel in the reference atom, summed over m; not the occupations of `PP_CHI` | divide by 2l+1 for each m |
 
 Checked relations. They hold for PAW files, which contain the partial waves:
 

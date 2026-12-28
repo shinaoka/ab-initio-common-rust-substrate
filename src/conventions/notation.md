@@ -1,7 +1,7 @@
 # Notation, units and terminology
 
 These conventions are shared by all method families. A method chapter may add symbols of its own,
-but must not redefine the ones below.
+but must not redefine the ones below. One exception: the PAW part writes \\( Y\_L \\) for the real harmonics, because S is the overlap there.
 
 ## Units [Convention]
 
