@@ -17,7 +17,8 @@ $$
 R\_{\mathbf G}\leftarrow R\_{\mathbf G}\Big/\tfrac12\Big(1+p+\sqrt{1+(p-1)^2}\Big),\qquad p=h\_{\mathbf G}-\varepsilon\\,o\_{\mathbf G}
 $$
 
-   where \\( h\_{\mathbf G},o\_{\mathbf G} \\) are the diagonals of H and S.
+   where \\( h\_{\mathbf G},o\_{\mathbf G} \\) are the diagonals of H and S. (With real
+   wavefunctions at Γ the cosine and the sine of one G have different diagonals, ±v for a potential 2v cos 2Gx. One common value, that of the full sphere, is used; it is only a preconditioner.)
 
 5. Project out Φ from R, orthonormalize, append; extend the subspace matrices only by the new rows and columns.
 6. If the subspace is full, restart with the current Ψ; lock converged bands.

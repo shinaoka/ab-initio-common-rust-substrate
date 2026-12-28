@@ -22,8 +22,8 @@ Lengths in bohr, energies in Ry. The items marked ✓ were checked on
 | `PP_R`, `PP_RAB` | \\( r\_i \\), \\( dr/di \\) ✓ | — |
 | `PP_LOCAL` | \\( V\_{loc}(r) \\), tail \\( -2Z\_v/r \\) ✓ | × 1/2 |
 | `PP_BETA.i` | \\( r\\,\tilde p\_i(r) \\) ✓, valid up to `cutoff_radius_index` | divide by r |
-| `PP_DIJ` | \\( D^{ion}\_{ij} \\) in Ry | × 1/2 |
-| `PP_Q` | \\( q\_{ij} = \int r^2 Q^{0}\_{ij} dr \\) ✓ | recompute and compare |
+| `PP_DIJ` | \\( D^{ion}\_{ij} \\) in Ry, for pairs of radial projectors a, b | × 1/2; between (a l m) and (b l' m') times \\( \delta\_{ll'}\delta\_{mm'} \\) |
+| `PP_Q` | \\( q\_{ij} = \int r^2 Q^{0}\_{ij} dr \\) ✓ | recompute and compare; the same δ in l and m, no factor |
 | `PP_QIJL.i.j.l` | \\( r^2 Q^{l}\_{ij}(r) \\) ✓, for \\( i \le j \\) | divide by \\( r^2 \\) |
 | `PP_AEWFC.i`, `PP_PSWFC.i` in `PP_FULL_WFC` | \\( r\phi\_i \\), \\( r\tilde\phi\_i \\) ✓ | divide by r |
 | `PP_NLCC`, `PP_AE_NLCC` | core densities \\( \tilde n\_c \\), \\( n\_c \\) (true densities, no \\( 4\pi r^2 \\)) ✓ | — |
@@ -95,3 +95,6 @@ pslibrary is GPL-2.0 (GitHub repository, December 2026). Reading a file at run t
 files are not bundled or used as committed fixtures without a decision. Tests download them by URL and hash, or
 use synthetic datasets. [Open]: terms of PseudoDojo, JTH, GBRV and GPAW files. Generating our own datasets with a radial
 solver remains an alternative.
+
+The factors \\( \delta\_{ll'}\delta\_{mm'} \\) belong to the ionic part and to q of a scalar dataset only. The complete D has elements between different m from the potential. Test: two radial p channels with an off-diagonal
+`PP_DIJ`, first with the ionic part alone, then with a nonspherical potential.

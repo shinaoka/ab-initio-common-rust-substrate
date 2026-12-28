@@ -50,10 +50,16 @@ QE prints the stress with the opposite sign (positive: compression) and in kbar 
 
 The stress belongs to a fixed set of plane waves. At an external pressure p the cell minimizes \\( F+p\Omega \\), i.e. it drives \\( \sigma\_{\alpha\beta}+p\\,\delta\_{\alpha\beta} \\) to zero (positive σ: tension). The on-site terms assume that the augmentation spheres of neighbouring atoms, including periodic images, do not overlap much. Finite differences do not show a violation, so relaxation checks the
 distances and warns. A strain can split a star of k points. Then the representative no longer stands for all of them: the calculation uses the full mesh of the start, each point with its own fixed G list, or creates the missing points
-from the operations of the start structure. For cell relaxation the basis set is kept during the run, and a final SCF with a new basis at the
+from the operations of the start structure. An optimizer that uses coordinates \\( \mathbf q=F^{-1}\mathbf r \\), \\( F=AA\_0^{-1} \\), needs the gradient \\( \partial E/\partial\mathbf q=-F^T\mathbf f \\) for Cartesian forces f. `vcsqnm/periodic_optimizer.hpp` in SIRIUS uses
+\\( -F\mathbf f \\), which is right only for symmetric F. Test: directional derivative of \\( E+p\Omega \\) in the coordinates of the optimizer, at a sheared cell with nonzero forces.
+
+For cell relaxation the basis set is kept during the run, and a final SCF with a new basis at the
 same cutoff shows the effect of the basis change. The end of a relaxation is a fresh calculation from the **written** final structure, with a new
 basis and a new angular grid of the on-site XC. It is judged in the degrees of freedom that were relaxed: the forces on movable atoms, and \\( \sigma+p \\) only if the cell was relaxed (with a fixed cell the stress is
-reported and can be large). A k list given by representatives is written out as the full mesh. Test: a compressed crystal without forces ends a fixed-cell relaxation at once, and does not end a cell relaxation; if they exceed the tolerance, the relaxation continues with these new discretizations. A restart from a checkpoint keeps the old ones. It does **not** show the cutoff error: that needs the stress at the same geometry with a higher cutoff.
+reported and can be large). A k list given by representatives is written out as the full mesh. If they exceed the tolerance, the relaxation continues with these new discretizations. Test: a compressed crystal without
+forces ends a fixed-cell relaxation at once, and does not end a cell relaxation.
+Before the files are written, both FFT boxes are checked against the spheres of the final cell at the same cutoff: after an expansion an explicit box can be too small. It is then enlarged with a message, or, if the user
+fixed the size, the run ends with an error and not as converged. A restart from a checkpoint keeps the old ones. It does **not** show the cutoff error: that needs the stress at the same geometry with a higher cutoff.
 
 ## Irreducible k points
 

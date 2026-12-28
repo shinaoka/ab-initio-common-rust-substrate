@@ -67,8 +67,8 @@ The band limit must not cut such a group: one more converged band is computed (u
 
 The points of SCDM are selected once per spin, at one k point, and used for all others.
 
-For freezing and excluding bands only this pseudo form is used (smooth trials, metric S): there \\( AO^+A^\dagger \\) is the projector on the trial space, restricted to the computed bands. Its eigenvalues and every \\( p\_m \\) lie in [0, 1]; it is itself a projector only if the bands contain the trial
-space. With all-electron trials and an incomplete set of partial
+For freezing and excluding bands only this pseudo form is used (smooth trials, metric S): there \\( AO^+A^\dagger \\) is the projector on the trial space, restricted to the computed bands. Its eigenvalues and every \\( p\_m \\) lie in [0, 1]; it is itself a projector exactly if the projector
+on the trial space maps the space of the bands into itself, so this is no test for missing bands. With all-electron trials and an incomplete set of partial
 waves it is not one, because the states are normalized with S and not with the reconstructed functions; \\( p\_m \\) can exceed 1. Such an A may be exported as a start. Tests, with an incomplete set of partial waves too: the projector in the full
 basis is idempotent; the restricted matrix lies between 0 and 1 and does not change when a trial is duplicated; one band \\( e\_1 \\) and one trial \\( (e\_1+e\_2)/\sqrt2 \\) with S = 1 give 1/2.
 
