@@ -3,7 +3,7 @@
 #   1. grid-size rule (nearest 7-smooth number in log scale) and cluster box rule
 #   2. FFT Poisson solver: plane-wave density (periodic) and Gaussian charge
 #      with the spherical Coulomb cutoff (isolated)
-#   3. 27-point quadratic-fit gradient on a skewed grid
+#   3. GGA gradient rules on a skewed grid: Voronoi-neighbour default and 27-point option
 #   4. LDA (PZ81, PW92 + Slater) and PBE written from the papers vs libxc
 #      and the GGA potential as the exact derivative of the discretized energy
 #   5. non-collinear local frame: V = V0 + dV m_hat.sigma
@@ -147,7 +147,47 @@ for n_odd, expect_equal in ((16, True), (15, False)):
     else:
         print("  N=15: E_dH(symmetric) - E_dH(mapped) = %.2e Ha" % dE)
 
-# ------------------------------------------------- 3. 27-point gradient fit
+# ------------------------------------------------- 3. GGA gradient rules
+# default: orientation-independent Voronoi-neighbour rule; option: 27-point fit
+def voronoi_rule(g):
+    """Voronoi (Wigner-Seitz) face rule for grid vectors g (rows = h_i).
+
+    Returns the lattice indices, displacements d and weights w(d) (columns).
+    """
+    from scipy.spatial import HalfspaceIntersection, ConvexHull
+    idx_all = np.array([(i, j, k) for i in range(-3, 4) for j in range(-3, 4)
+                        for k in range(-3, 4) if (i, j, k) != (0, 0, 0)], float)
+    d_all = idx_all @ g
+    hs = np.hstack([d_all, -0.5 * np.sum(d_all * d_all, axis=1)[:, None]])
+    hi = HalfspaceIntersection(hs, np.zeros(3))
+    verts = hi.intersections
+    hull = ConvexHull(verts)
+    facets = {}
+    for simplex, eq in zip(hull.simplices, hull.equations):
+        key = tuple(np.round(eq, 9))
+        facets.setdefault(key, {"eq": eq, "simplices": []})["simplices"].append(simplex)
+    idxs, ds, areas = [], [], []
+    for f in facets.values():
+        eq = f["eq"]
+        n = eq[:3]
+        d = -2.0 * eq[3] * n
+        area = sum(0.5 * np.linalg.norm(np.cross(verts[s][1] - verts[s][0],
+                                                 verts[s][2] - verts[s][0]))
+                   for s in f["simplices"])
+        ijk = np.round(np.linalg.solve(g.T, d)).astype(int)
+        assert np.max(np.abs(ijk @ g - d)) < 1e-8
+        idxs.append(tuple(int(x) for x in ijk))
+        ds.append(d)
+        areas.append(area)
+    ds = np.array(ds)
+    areas = np.array(areas)
+    c = areas / np.linalg.norm(ds, axis=1)
+    M = sum(ci * np.outer(d, d) for ci, d in zip(c, ds))
+    vol = abs(np.linalg.det(g))
+    check("Voronoi rule: M = 2 DeltaV I", np.max(np.abs(M - 2 * vol * np.eye(3))) / vol, 1e-10)
+    W = np.array([np.linalg.solve(M, ci * d) for ci, d in zip(c, ds)]).T
+    return idxs, ds, W
+
 def grad_fit_weights(g):
     rows, disp = [], []
     for i, j, k in itertools.product((-1, 0, 1), repeat=3):
@@ -158,8 +198,12 @@ def grad_fit_weights(g):
     inv = np.linalg.inv(A)              # coefficients = inv @ f
     # monomial index p*9+q*3+s : x -> (1,0,0)=9, y -> 3, z -> 1
     return disp, inv[[9, 3, 1], :]
+
+def apply_weights(idxs, W, f):
+    return sum(W[:, m].reshape(3, 1, 1, 1) * np.roll(f, (-i, -j, -k), (0, 1, 2))
+               for m, (i, j, k) in enumerate(idxs))
+
 gsk = np.array([[0.20, 0.0, 0.0], [0.07, 0.19, 0.0], [0.03, 0.05, 0.21]])
-disp, W = grad_fit_weights(gsk)
 rng = np.random.default_rng(0)
 cq = rng.normal(size=10)
 def poly2(r):
@@ -172,14 +216,46 @@ def grad2(r):
                      cq[2] + 2 * cq[5] * y + cq[7] * x + cq[8] * z,
                      cq[3] + 2 * cq[6] * z + cq[8] * y + cq[9] * x])
 r0 = np.array([0.3, -0.2, 0.5])
+
+# default rule
+vidx, vd, VW = voronoi_rule(gsk)
+fv = np.array([poly2(r0 + i * gsk[0] + j * gsk[1] + k * gsk[2]) for (i, j, k) in vidx])
+check("Voronoi gradient exact for total degree <= 2 (skewed grid)", np.max(np.abs(VW @ fv - grad2(r0))), 1e-10)
+vmap = {ijk: VW[:, m] for m, ijk in enumerate(vidx)}
+check("Voronoi gradient: w(-d) = -w(d) (skewed grid)",
+      max(np.max(np.abs(vmap[ijk] + vmap[(-ijk[0], -ijk[1], -ijk[2])])) for ijk in vmap), 1e-12)
+oidx, od, OW = voronoi_rule(np.diag([0.2, 0.25, 0.3]))
+hdiag = np.array([0.2, 0.25, 0.3])
+check("orthogonal grid: Voronoi rule = central differences",
+      max(np.max(np.abs(OW[:, m] - np.array(ijk) / (2 * hdiag))) for m, ijk in enumerate(oidx)), 1e-10)
+fcc_g = 5.4 * 0.5 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]], float)
+fidx, fdisp, FW = voronoi_rule(fcc_g)
+check("fcc grid: 12 Voronoi neighbours with equal |w|",
+      float(abs(len(fidx) - 12) + (np.max(np.linalg.norm(FW, axis=0)) - np.min(np.linalg.norm(FW, axis=0)))), 1e-10)
+
+# rotation covariance of the weights
+th = 0.7
+ax = np.array([1.0, 2.0, 3.0]); ax /= np.linalg.norm(ax)
+K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]])
+R = np.eye(3) + math.sin(th) * K + (1 - math.cos(th)) * (K @ K)
+ridx, rd, RW = voronoi_rule(gsk @ R.T)
+rmap = {ijk: RW[:, m] for m, ijk in enumerate(ridx)}
+check("Voronoi gradient: w(R d) = R w(d)",
+      max(np.max(np.abs(rmap[ijk] - R @ vmap[ijk])) for ijk in vmap), 1e-10)
+fg = np.array([math.exp(-0.7 * np.sum((r0 + i * gsk[0] + j * gsk[1] + k * gsk[2]) ** 2)) for (i, j, k) in vidx])
+ge = -1.4 * r0 * math.exp(-0.7 * r0 @ r0)
+print("  Gaussian gradient rel. error, Voronoi rule (h~0.2 bohr): %.2e" % (np.linalg.norm(VW @ fg - ge) / np.linalg.norm(ge)))
+
+# 27-point comparison option
+disp, W = grad_fit_weights(gsk)
 f = np.array([poly2(r0 + i * gsk[0] + j * gsk[1] + k * gsk[2]) for (i, j, k) in disp])
 check("27-point fit exact for total degree <= 2 (skewed grid)", np.max(np.abs(W @ f - grad2(r0))), 1e-10)
 _, Wo = grad_fit_weights(np.diag([0.2, 0.25, 0.3]))
 cd = np.zeros(27); cd[disp.index((1, 0, 0))] = 1 / 0.4; cd[disp.index((-1, 0, 0))] = -1 / 0.4
-check("orthogonal grid: x-derivative = central difference", np.max(np.abs(Wo[0] - cd)), 1e-10)
+check("orthogonal grid: 27-point x-derivative = central difference", np.max(np.abs(Wo[0] - cd)), 1e-10)
 fg = np.array([math.exp(-0.7 * np.sum((r0 + i * gsk[0] + j * gsk[1] + k * gsk[2]) ** 2)) for (i, j, k) in disp])
-ge = -1.4 * r0 * math.exp(-0.7 * r0 @ r0)
-print("  Gaussian gradient rel. error (h~0.2 bohr): %.2e" % (np.linalg.norm(W @ fg - ge) / np.linalg.norm(ge)))
+print("  Gaussian gradient rel. error, 27-point fit (h~0.2 bohr): %.2e" % (np.linalg.norm(W @ fg - ge) / np.linalg.norm(ge)))
+check("27-point fit: w(-d) = -w(d) (skewed grid)", np.max(np.abs(W + W[:, ::-1])), 1e-12)
 
 # ---------------------------------------------------------------- 4. XC
 CRS = (3 / (4 * np.pi)) ** (1 / 3)
@@ -227,28 +303,64 @@ def pbe(nu, nd, gu, gd):   # gu, gd: gradient vectors (3, ...) ; returns exc per
     return ex + ecu + H
 
 # GGA potential = exact derivative of the discretized energy (Section 4.5)
-check("27-point fit: w(-d) = -w(d) (skewed grid)", np.max(np.abs(W + W[:, ::-1])), 1e-12)
-def fit_grad(f):           # 27-point gradient of a periodic field, shape (3, N, N, N)
-    return sum(W[:, m].reshape(3, 1, 1, 1) * np.roll(f, (-i, -j, -k), (0, 1, 2)) for m, (i, j, k) in enumerate(disp))
 def e_vol(nn, gg):         # energy per volume; nn: (2, ...), gg: (2, 3, ...)
     return (nn[0] + nn[1]) * pbe(nn[0], nn[1], gg[0], gg[1])
-def e_grid(nn):
-    return np.sum(e_vol(nn, np.array([fit_grad(nn[0]), fit_grad(nn[1])])))
 nn = np.array([0.20, 0.12]).reshape(2, 1, 1, 1) * (1 + 0.3 * rng.random((2, 7, 7, 7)))
-gg = np.array([fit_grad(nn[0]), fit_grad(nn[1])])
-vv = np.zeros_like(nn)
 hs = 1e-5
-for s in range(2):
-    dn = np.zeros_like(nn); dn[s] = hs
-    vv[s] = (e_vol(nn + dn, gg) - e_vol(nn - dn, gg)) / (2 * hs)
-    for a in range(3):
-        dg = np.zeros_like(gg); dg[s, a] = hs
-        vv[s] -= fit_grad((e_vol(nn, gg + dg) - e_vol(nn, gg - dg)) / (2 * hs))[a]
-dn = rng.normal(size=nn.shape)
-fd = (e_grid(nn + hs * dn) - e_grid(nn - hs * dn)) / (2 * hs)
-check("PBE grid potential = derivative of the discretized energy (relative)", abs(np.sum(vv * dn) - fd) / abs(fd), 1e-7)
 
-# Strain derivative of the fit weights and the GGA stress (Section 4.5)
+def check_potential(name, idxs, Wr):
+    def grad(f):
+        return apply_weights(idxs, Wr, f)
+    def e_grid(nn):
+        return np.sum(e_vol(nn, np.array([grad(nn[0]), grad(nn[1])])))
+    gg = np.array([grad(nn[0]), grad(nn[1])])
+    vv = np.zeros_like(nn)
+    for s in range(2):
+        dn = np.zeros_like(nn); dn[s] = hs
+        vv[s] = (e_vol(nn + dn, gg) - e_vol(nn - dn, gg)) / (2 * hs)
+        for a in range(3):
+            dg = np.zeros_like(gg); dg[s, a] = hs
+            vv[s] -= grad((e_vol(nn, gg + dg) - e_vol(nn, gg - dg)) / (2 * hs))[a]
+    dn = rng.normal(size=nn.shape)
+    fd = (e_grid(nn + hs * dn) - e_grid(nn - hs * dn)) / (2 * hs)
+    check("PBE grid potential = derivative of the discretized energy, %s (relative)" % name,
+          abs(np.sum(vv * dn) - fd) / abs(fd), 1e-7)
+
+check_potential("Voronoi rule", vidx, VW)
+check_potential("27-point option", disp, W)
+
+# GGA stress (Section 4.5): default rule with fixed c_d, and 27-point option
+dV = abs(np.linalg.det(gsk))
+dvec = np.array([np.array(ijk) @ gsk for ijk in vidx])
+cvor = np.array([2 * dV * np.linalg.norm(VW[:, m]) / np.linalg.norm(dvec[m]) for m in range(len(vidx))])
+def strained_voronoi(g_new):
+    ds = np.array([np.array(ijk) @ g_new for ijk in vidx])
+    M = sum(ci * np.outer(d, d) for ci, d in zip(cvor, ds))
+    Wn = np.array([np.linalg.solve(M, ci * d) for ci, d in zip(cvor, ds)]).T
+    return abs(np.linalg.det(g_new)) * np.sum(e_vol(nn, np.array([
+        apply_weights(vidx, Wn, nn[0]), apply_weights(vidx, Wn, nn[1])])))
+def strain_derivs(idxs, Wr):
+    gg = np.array([apply_weights(idxs, Wr, nn[0]), apply_weights(idxs, Wr, nn[1])])
+    dedg = np.zeros_like(gg)
+    for s in range(2):
+        for a in range(3):
+            dg = np.zeros_like(gg); dg[s, a] = hs
+            dedg[s, a] = (e_vol(nn, gg + dg) - e_vol(nn, gg - dg)) / (2 * hs)
+    return gg, dedg
+
+gg_v, dedg_v = strain_derivs(vidx, VW)
+worst = 0.0
+for ga, et in [(0, 0), (1, 1), (2, 2), (0, 1), (0, 2), (1, 2)]:
+    ep = np.zeros((3, 3)); ep[ga, et] += 0.5; ep[et, ga] += 0.5
+    fd = (strained_voronoi(gsk @ (np.eye(3) + hs * ep)) - strained_voronoi(gsk @ (np.eye(3) - hs * ep))) / (2 * hs)
+    fd -= (ga == et) * strained_voronoi(gsk)
+    ex = -0.5 * dV * np.sum(dedg_v[:, ga] * gg_v[:, et] + dedg_v[:, et] * gg_v[:, ga])
+    worst = max(worst, abs(ex - fd))
+scale_v = dV * np.sum(np.abs(dedg_v * gg_v))
+check("GGA stress: Voronoi rule with fixed c_d = strained energy, 6 components (relative)",
+      worst / scale_v, 1e-6)
+
+# 27-point comparison option
 pw = np.array(list(itertools.product(range(3), repeat=3)))
 IX = [9, 3, 1]
 def fit_strain_weights(g, ga, et):   # d w_a(d) / d eps_{ga,et}
@@ -258,31 +370,26 @@ def fit_strain_weights(g, ga, et):   # d w_a(d) / d eps_{ga,et}
     dM = pw[:, ga] * np.prod(d[:, None, :] ** low[None], axis=2) * d[:, [et]]
     Mi = np.linalg.inv(M)
     return -Mi[IX] @ dM @ Mi
-def apply_w(w, f):
-    return sum(w[:, m].reshape(3, 1, 1, 1) * np.roll(f, (-i, -j, -k), (0, 1, 2)) for m, (i, j, k) in enumerate(disp))
-def e_strained(g):
+def e_strained_27(g):
     w = grad_fit_weights(g)[1]
-    return abs(np.linalg.det(g)) * np.sum(e_vol(nn, np.array([apply_w(w, nn[0]), apply_w(w, nn[1])])))
-dedg = np.zeros_like(gg)
-for s in range(2):
-    for a in range(3):
-        dg = np.zeros_like(gg); dg[s, a] = hs
-        dedg[s, a] = (e_vol(nn, gg + dg) - e_vol(nn, gg - dg)) / (2 * hs)
-dV = abs(np.linalg.det(gsk)); worst = 0.0; worst_diag = 0.0; worst_shear = 0.0
+    return abs(np.linalg.det(g)) * np.sum(e_vol(nn, np.array([
+        apply_weights(disp, w, nn[0]), apply_weights(disp, w, nn[1])])))
+gg_27, dedg_27 = strain_derivs(disp, W)
+worst = 0.0; worst_diag = 0.0; worst_shear = 0.0
 for ga, et in [(0, 0), (1, 1), (2, 2), (0, 1), (0, 2), (1, 2)]:
     ep = np.zeros((3, 3)); ep[ga, et] += 0.5; ep[et, ga] += 0.5
-    fd = (e_strained(gsk @ (np.eye(3) + hs * ep)) - e_strained(gsk @ (np.eye(3) - hs * ep))) / (2 * hs)
-    fd -= (ga == et) * e_strained(gsk)
+    fd = (e_strained_27(gsk @ (np.eye(3) + hs * ep)) - e_strained_27(gsk @ (np.eye(3) - hs * ep))) / (2 * hs)
+    fd -= (ga == et) * e_strained_27(gsk)
     dw = 0.5 * (fit_strain_weights(gsk, ga, et) + fit_strain_weights(gsk, et, ga))
-    ex = dV * sum(np.sum(dedg[s] * apply_w(dw, nn[s])) for s in range(2))
-    cov = -0.5 * dV * np.sum(dedg[:, ga] * gg[:, et] + dedg[:, et] * gg[:, ga])
+    ex = dV * sum(np.sum(dedg_27[s] * apply_weights(disp, dw, nn[s])) for s in range(2))
+    cov = -0.5 * dV * np.sum(dedg_27[:, ga] * gg_27[:, et] + dedg_27[:, et] * gg_27[:, ga])
     worst = max(worst, abs(ex - fd))
     if ga == et: worst_diag = max(worst_diag, abs(cov - fd))
     else: worst_shear = max(worst_shear, abs(cov - fd))
-scale = dV * np.sum(np.abs(dedg * gg))
-check("GGA stress: derivative of the fit weights = strained energy, 6 components (relative)", worst / scale, 1e-6)
-check("GGA stress: covariant (TN23) form exact for diagonal strain (relative)", worst_diag / scale, 1e-6)
-print("  covariant (TN23) form, off-diagonal components: error / scale = %.1e (not exact)" % (worst_shear / scale))
+scale = dV * np.sum(np.abs(dedg_27 * gg_27))
+check("GGA stress (27-point option): derivative of the fit weights = strained energy, 6 components (relative)", worst / scale, 1e-6)
+check("GGA stress (27-point option): covariant form exact for diagonal strain (relative)", worst_diag / scale, 1e-6)
+print("  27-point option, covariant form off-diagonal error / scale = %.1e (not exact)" % (worst_shear / scale))
 
 try:
     from pyscf.dft import libxc
