@@ -26,7 +26,7 @@ $$
 |---|---|
 | Maximum subspace | 2 \\( N\_b \\), where \\( N\_b \\) counts **all** bands of the block including the added ones; at least one block of residuals must fit, up to the dimension of the problem |
 | Steps | 20 |
-| Convergence | change of the eigenvalue, \\( 10^{-2} \\) Ha at the start, tightened during the SCF |
+| Convergence (first screening) | change of the eigenvalue, \\( 10^{-2} \\) Ha at the start, tightened during the SCF |
 | Early restart | when more than 5 bands can be locked and unconverged/lockable < 0.5 |
 
 - Orthonormalization falls back to an eigenvalue-based one when Cholesky fails, and reports how many vectors were dropped.
@@ -37,13 +37,15 @@ $$
   that moves into the requested set must reach the tolerance of the requested bands. Test: a restart before the lower state is found.
 - The dimension of the problem per k point is the number of independent coefficients over all ranks: \\( N\_G \\); \\( 2N\_G^{half}-1 \\) real ones for the half sphere at Γ; \\( 2N\_G \\) for spinors. Added vectors are limited by
   what remains.
+- Before a band is called converged, its residual is computed from the stored HΦ and SΦ, also after a restart or a change of its position. A small change of the eigenvalue alone proves nothing: it is zero for an
+  unchanged block. Test: an unchanged block that is not invariant.
 - The solver returns the residual norm per band and never reports an unconverged band as converged.
 - Later: a solver without a growing subspace (Chebyshev filter or RMM-DIIS) for large cells.
 
 ## Occupations
 
 Fixed, Gaussian, Fermi–Dirac, Methfessel–Paxton and Marzari–Vanderbilt smearing. The chemical potential is found by bisection over a bracket; the
-nonmonotonic schemes need a check for the right root. The energy contains \\( -TS \\), and forces are derivatives of this free energy.
+nonmonotonic schemes can have several roots. Rule: the root nearest to the μ of Gaussian smearing with the same width; two equally near roots are an error. The energy contains \\( -TS \\), and forces are derivatives of this free energy.
 Occupation and entropy term must be derived as a pair for each scheme. For Methfessel–Paxton SIRIUS (`dft/smearing.cpp`) is no reference: its entropy lacks the factor of the width. Test: scaling all
 energies and the width by a factor scales F by the same factor.
 At fixed eigenvalues and width, \\( \partial F/\partial N=\mu \\) with \\( F=\sum f\varepsilon-TS \\) for smeared occupations. For fixed occupations of an insulator μ is any value in the gap.

@@ -37,16 +37,17 @@ WA = np.repeat(wg, 24) * 2 * np.pi / 24
 
 
 def solid(v):
-    """r^l Y_lm for l = 0, 1, 2 (9 columns)."""
+    """Real r^l Y_lm for l = 0, 1, 2 in the order of the book: 1; x, y, z; 3z2-r2, x2-y2, xy, xz, yz."""
     x, y, z = np.moveaxis(np.asarray(v, float), -1, 0)
     r2 = x * x + y * y + z * z
     c0, c1, c2 = np.sqrt(1 / 4 / np.pi), np.sqrt(3 / 4 / np.pi), np.sqrt(15 / 4 / np.pi)
-    return np.stack([c0 + 0 * x, c1 * y, c1 * z, c1 * x, c2 * x * y, c2 * y * z,
-                     c2 / np.sqrt(12) * (3 * z * z - r2), c2 * x * z, c2 / 2 * (x * x - y * y)], -1)
+    return np.stack([c0 + 0 * x, c1 * x, c1 * y, c1 * z, c2 / np.sqrt(12) * (3 * z * z - r2), c2 / 2 * (x * x - y * y),
+                     c2 * x * y, c2 * x * z, c2 * y * z], -1)
 
 
 LL = np.array([0, 1, 1, 1, 2, 2, 2, 2, 2])
 YL = solid(DIR)
+check("p harmonics on the axes are +x, +y, +z", np.max(abs(solid(np.eye(3))[:, 1:4] - np.sqrt(3 / 4 / np.pi) * np.eye(3))), 1e-14)
 GAUNT = np.einsum("a,ai,aj,aL->ijL", WA, YL, YL, YL)
 
 # ---- 1. on-site tensors -------------------------------------------------------------------

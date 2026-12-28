@@ -60,6 +60,8 @@ A large A only favours a band in the first iteration. Test: a frozen state stays
 
 The projectability of a band is \\( p\_m=(A\\,O^{+}A^\dagger)\_{mm} \\) with the overlaps O of the trial orbitals in the same metric at each k (pseudo-inverse, dependent directions removed). \\( \sum\_n|A\_{mn}|^2 \\) is wrong for overlapping
 trials. Test: a duplicated trial changes nothing.
+Within a group of degenerate bands single values depend on the arbitrary basis chosen by the eigensolver. There the matrix \\( AO^+A^\dagger \\) of the group is diagonalized first, the states (rows of A, both ends of M) are
+rotated accordingly, and then the limits are applied. Test: a rotated doublet gives the same subspace.
 
 SCDM selects real-space points from the smooth functions; the phases are only a start, so the on-site part may be left out there.
 

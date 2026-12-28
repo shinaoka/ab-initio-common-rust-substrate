@@ -50,6 +50,11 @@ A `cutoff_radius_index` of 0 for a projector means "not given", not "empty": the
 A radial grid may start at exactly r = 0. The divisions by r and r² in the table then use the limit from the points with r > 0, or the integrals are done directly with the stored weighted functions.
 Test: a file with zero origin.
 
+The cutoff index of the projectors and `cutoff_r_index` of `PP_AUGMENTATION` can differ. The second one bounds the one-center integrals; the first only the projectors.
+
+Fully relativistic files: the occupations of `PP_OCCUPATIONS` are totals of a channel (l, j) with 2j + 1 states, and duality is checked within a block (l, j) only. The rule with 2l + 1 is for scalar data. The scalar
+solver rejects such files.
+
 Points where files differ: `PP_BETA` arrays have a cutoff index that may be 0; `PP_QIJL` exists only with
 `q_with_l="true"`, older ultrasoft files store `PP_QIJ` with polynomial coefficients near the origin; numbers may use the
 Fortran exponent `D`; attributes contain padding blanks; the element name may be padded.

@@ -50,7 +50,7 @@ QE prints the stress with the opposite sign (positive: compression) and in kbar 
 
 The stress belongs to a fixed set of plane waves. At an external pressure p the cell minimizes \\( F+p\Omega \\), i.e. it drives \\( \sigma\_{\alpha\beta}+p\\,\delta\_{\alpha\beta} \\) to zero (positive σ: tension). The on-site terms assume that the augmentation spheres of neighbouring atoms, including periodic images, do not overlap much. Finite differences do not show a violation, so relaxation checks the
 distances and warns. For cell relaxation the basis set is kept during the run, and a final SCF with a new basis at the
-same cutoff shows the effect of the basis change. It does **not** show the cutoff error: that needs the stress at the same geometry with a higher cutoff.
+same cutoff shows the effect of the basis change. Forces and \\( \sigma+p \\) are computed again in the new basis; if they exceed the tolerance, the relaxation continues from there with the new basis. It does **not** show the cutoff error: that needs the stress at the same geometry with a higher cutoff.
 
 ## Irreducible k points
 

@@ -161,7 +161,9 @@ $$
 \qquad v\_L(r)=\sum\_\Omega w\_\Omega Y\_L(\Omega)v(r,\Omega)
 $$
 
-(\\( \hat Q=Q \\) in the augmented form and 0 in the separate form). For GGA the gradient has a radial and an angular part; derive the potential from
+(\\( \hat Q=Q \\) in the augmented form and 0 in the separate form). For GGA the gradient has a radial and an angular part. The gradient of a term L contains L + 1 and L − 1: for a density up to \\( L\_{max} \\) the gradient needs \\( L\_{max}+1 \\), or it is evaluated directly at the
+quadrature points. SIRIUS drops the part above \\( L\_{max} \\) (`spheric_function.hpp`), so that a species with only s channels has no gradient at all; its on-site GGA values are no reference, those of
+Coulomb and LDA are. Test: an s-only density against radial quadrature. Furthermore derive the potential from
 the discrete energy sum, so that energy and D agree to rounding and not only to grid error.
 
 ## Tests
