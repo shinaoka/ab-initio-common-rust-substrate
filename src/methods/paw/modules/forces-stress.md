@@ -49,8 +49,14 @@ numerical check like the one for forces.
 QE prints the stress with the opposite sign (positive: compression) and in kbar and Ry/bohr³; its numbers are converted when they are read in.
 
 The stress belongs to a fixed set of plane waves. At an external pressure p the cell minimizes \\( F+p\Omega \\), i.e. it drives \\( \sigma\_{\alpha\beta}+p\\,\delta\_{\alpha\beta} \\) to zero (positive σ: tension). The on-site terms assume that the augmentation spheres of neighbouring atoms, including periodic images, do not overlap much. Finite differences do not show a violation, so relaxation checks the
-distances and warns. For cell relaxation the basis set is kept during the run, and a final SCF with a new basis gives the
-remaining cutoff error.
+distances and warns. For cell relaxation the basis set is kept during the run, and a final SCF with a new basis at the
+same cutoff shows the effect of the basis change. It does **not** show the cutoff error: that needs the stress at the same geometry with a higher cutoff.
+
+## Irreducible k points
+
+The sum over irreducible k points with weights is right for scalars only. Forces and stress from it must be averaged over the operations of the group used for the reduction: with the permutation of the
+atoms and the rotation of the vector for forces, with the rotation of both indices for the stress. Test: reduced against full mesh, with nonzero forces on equivalent atoms and an anisotropic
+contribution of a single k point.
 
 ## Tests
 

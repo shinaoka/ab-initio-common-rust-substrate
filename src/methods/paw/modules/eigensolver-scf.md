@@ -6,8 +6,9 @@ Lowest \\( N\_b \\) solutions of \\( H\Psi=S\Psi\varepsilon \\). The structure f
 
 1. Start with \\( \Phi=\Psi \\) from the last SCF step (first step: atomic orbitals of the datasets, if any, plus random vectors). Compute \\( H\Phi \\), \\( S\Phi \\).
    When states are carried over to a changed H, exact eigenvectors of the old symmetry can have zero residuals although a lower state exists. Therefore add bands above the wanted ones and a few random
-   vectors, and expand the space at least once with the residuals of these added vectors before convergence is accepted. Putting them only into the first projection is not enough: for
+   vectors, and iterate them as well: convergence is accepted only when the added bands have converged too, to a looser tolerance. Putting them only into the first projection is not enough: for
    H = diag(0, 1, 100), carried state \\( e\_2 \\) and added vector \\( (e\_1+e\_3)/\sqrt2 \\), the lowest Ritz vector is \\( e\_2 \\) with zero residual. This is a test case; the answer is 0.
+   No iterative method can guarantee that no state is missed; the check at the end of the SCF is a run with new random vectors, on request.
 2. S-orthonormalize Φ (Cholesky of \\( \Phi^\dagger S\Phi \\)); solve the subspace problem \\( (\Phi^\dagger H\Phi)Z=Z\varepsilon \\).
 3. Residuals \\( R=H\Phi Z-S\Phi Z\varepsilon \\), only for bands that are not converged.
 4. Precondition, normalize:
@@ -40,6 +41,9 @@ $$
 Fixed, Gaussian, Fermi–Dirac, Methfessel–Paxton and Marzari–Vanderbilt smearing. The chemical potential is found by bisection over a bracket; the
 nonmonotonic schemes need a check for the right root. The energy contains \\( -TS \\), and forces are derivatives of this free energy.
 At fixed eigenvalues and width, \\( \partial F/\partial N=\mu \\) with \\( F=\sum f\varepsilon-TS \\) for smeared occupations. For fixed occupations of an insulator μ is any value in the gap.
+
+With smearing the number of bands must cover the tail of the occupations. If the electron number equals or exceeds the capacity of the bands there is no root: an error. If the highest band is still
+occupied beyond a small threshold, bands are added or a warning is given.
 
 ## Total energy in the loop
 
