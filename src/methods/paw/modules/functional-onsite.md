@@ -157,6 +157,7 @@ $$
 Therefore the angular grid of an atom is the union of the rotated grids (weights divided by their number) over the operations of the **start structure**. This grid is part of the definition of the discrete
 energy: it is the same with and without reduction of the k mesh, and it is kept during displacements and strains, also when they remove the symmetry. It puts no constraint on the density. Lebedev grids are already
 invariant for cubic axes, so only the missing rotations add points. If \\( \rho\_{ij} \\) of the atoms is symmetric under **all** operations that generated the grid, the same values follow with less work (after a loss of symmetry it is not, and the full grid is used): evaluate on one grid, then average D over equivalent atoms and rotations.
+The energy is defined as the mean of the energies of the rotated grids, each with its own angular gradient; then the average of the derivatives is the derivative of this mean, also where the density is cut.
 Tests, with a rotation that does not map the original grid onto itself: D and single applications of H agree between reduced and full mesh; forces by differences for a displacement that breaks the symmetry.
 
 XC is not polynomial. Evaluate \\( n\_L(r) \\), sum over L at the points of a Lebedev grid, call the functional on all points of all atoms

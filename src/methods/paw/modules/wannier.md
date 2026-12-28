@@ -34,7 +34,7 @@ $$
   \\( c\_{\mathbf k'+\mathbf G\_0,\mathbf G}=c\_{\mathbf k',\mathbf G+\mathbf G\_0} \\). P does not change.
 - \\( Q\_{ij}(\mathbf 0)=q\_{ij} \\). For ultrasoft data use the transform of the augmentation function, also when the file happens to contain partial waves.
 - For PAW data the overlap transform is **not** the \\( Q\_{ij}(\mathbf G) \\) of the SCF. The SCF uses the augmentation function of the file, which has the same moments but a different shape; the two transforms
-  agree at \\( \mathbf b=0 \\) only. [Open]: which of the two QE uses for PAW in its interface to Wannier90; settle it by a black-box run before comparing spreads: read the smooth states and the overlaps of the **same** QE run, compute M with both transforms from these states, and see which agrees.
+  agree at \\( \mathbf b=0 \\) only. [Open]: which of the two QE uses for PAW in its interface to Wannier90; settle it by a black-box run before comparing spreads: read the smooth states and the overlaps of the **same** QE run, compute M with both transforms from these states, and see which agrees. Compare the complex matrices, with the same bands, gauge and origin: singular values and spreads do not see a phase \\( e^{-i\mathbf b\cdot\mathbf t} \\), which displaces the centres.
 - One matrix product per pair (k, b). No FFT is needed.
 
 The partial-wave expansion, the limit \\( \mathbf b\to0 \\) and the change of M by \\( e^{-i\mathbf b\cdot\mathbf t} \\) under a translation of the crystal by t are checked in
@@ -67,9 +67,10 @@ The band limit must not cut such a group: one more converged band is computed (u
 
 The points of SCDM are selected once per spin, at one k point, and used for all others.
 
-For freezing and excluding bands only this pseudo form is used (smooth trials, metric S): there \\( AO^+A^\dagger \\) is a projector and every \\( p\_m \\) lies in [0, 1]. With all-electron trials and an incomplete set of partial
-waves it is not one, because the states are normalized with S and not with the reconstructed functions; \\( p\_m \\) can exceed 1. Such an A may be exported as a start. Test: the trial projector is idempotent,
-with an incomplete set of partial waves too.
+For freezing and excluding bands only this pseudo form is used (smooth trials, metric S): there \\( AO^+A^\dagger \\) is the projector on the trial space, restricted to the computed bands. Its eigenvalues and every \\( p\_m \\) lie in [0, 1]; it is itself a projector only if the bands contain the trial
+space. With all-electron trials and an incomplete set of partial
+waves it is not one, because the states are normalized with S and not with the reconstructed functions; \\( p\_m \\) can exceed 1. Such an A may be exported as a start. Tests, with an incomplete set of partial waves too: the projector in the full
+basis is idempotent; the restricted matrix lies between 0 and 1 and does not change when a trial is duplicated; one band \\( e\_1 \\) and one trial \\( (e\_1+e\_2)/\sqrt2 \\) with S = 1 give 1/2.
 
 SCDM selects real-space points from the smooth functions; the phases are only a start, so the on-site part may be left out there.
 
@@ -86,7 +87,8 @@ real harmonics and the shift of atoms to other cells.
 
 ## After localization
 
-On a shifted mesh \\( \mathbf k=\mathbf k\_0+\mathbf q \\), moving a hopping to an equivalent image \\( \mathbf L+\mathbf T \\) (T a translation of the mesh supercell) multiplies it by \\( e^{-i\mathbf k\_0\cdot\mathbf T} \\). Test: the interpolated
+On a shifted mesh \\( \mathbf k=\mathbf k\_0+\mathbf q \\), moving a hopping to an equivalent image \\( \mathbf L+\mathbf T \\) (T a translation of the mesh supercell) multiplies it by \\( e^{-i\mathbf k\_0\cdot\mathbf T} \\). After the choice of images \\( t\_{mn}(\mathbf L)=t\_{nm}(-\mathbf L)^\* \\) must hold, so ties are
+split evenly (test at a point off the mesh). Test: the interpolated
 Hamiltonian reproduces \\( U^\dagger\varepsilon U \\) at all input points, also for a half-shifted mesh.
 
 Hamiltonian \\( t\_{mn}(\mathbf L) \\), interpolated bands and velocities, density of states, `hr.dat`. Berry-phase quantities, electron–phonon coupling and constrained RPA
