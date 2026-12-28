@@ -53,6 +53,8 @@ $$
 Fixed, Gaussian, Fermi–Dirac, Methfessel–Paxton and Marzari–Vanderbilt smearing. The chemical potential is found by bisection over a bracket; the
 nonmonotonic schemes can have several roots. Rule: the root nearest to the μ of Gaussian smearing with the same width; two equally near roots are an error. Finding it needs, in a neighbourhood of that μ: the value at that μ itself, all sign changes, and the extrema of N(μ), where two roots merge
 without a sign change (accepted if N agrees within the tolerance). One bisection from an arbitrary bracket is not enough: for two levels at ±2w and one electron, first-order Methfessel–Paxton has roots at 0 and on both sides. The result must not depend on the bracket.
+In a wide gap the electron number is constant to rounding, so it does not fix the Gaussian μ: there the electrons above and the holes below are compared, each computed as a small number (`erfc`), and roots are located to a
+tolerance in μ. Test: two levels at 0 and 40w with one electron, two brackets; the reference is 20w.
 
 Where roots merge or the selected root changes, F is not differentiable: the energies of two roots differ by \\( \int\_{\mu\_1}^{\mu\_2}[N\_\*-N(\mu)]d\mu \\). There \\( \partial F/\partial N=\mu \\) and forces do not hold. The solver reports
 when \\( dN/d\mu \\) at the root is small or negative, or when a second root is almost equally far from the Gaussian μ; a relaxation does not treat a step across such a point as one smooth surface. Derivative tests use spectra away from it. The energy contains \\( -TS \\), and forces are derivatives of this free energy.

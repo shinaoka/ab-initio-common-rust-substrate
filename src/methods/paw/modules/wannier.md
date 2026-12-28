@@ -34,7 +34,7 @@ $$
   \\( c\_{\mathbf k'+\mathbf G\_0,\mathbf G}=c\_{\mathbf k',\mathbf G+\mathbf G\_0} \\). P does not change.
 - \\( Q\_{ij}(\mathbf 0)=q\_{ij} \\). For ultrasoft data use the transform of the augmentation function, also when the file happens to contain partial waves.
 - For PAW data the overlap transform is **not** the \\( Q\_{ij}(\mathbf G) \\) of the SCF. The SCF uses the augmentation function of the file, which has the same moments but a different shape; the two transforms
-  agree at \\( \mathbf b=0 \\) only. [Open]: which of the two QE uses for PAW in its interface to Wannier90; settle it by a black-box run before comparing spreads: read the smooth states and the overlaps of the **same** QE run, compute M with both transforms from these states, and see which agrees. First check that the two predictions differ by more than twice the tolerance on at least one link; then exactly one of them must agree with QE. If none does, that is the result. Compare the complex matrices, with the same bands, gauge and origin: singular values and spreads do not see a phase \\( e^{-i\mathbf b\cdot\mathbf t} \\), which displaces the centres.
+  agree at \\( \mathbf b=0 \\) only. [Open]: which of the two QE uses for PAW in its interface to Wannier90; settle it by a black-box run before comparing spreads: read the smooth states and the overlaps of the **same** QE run, compute M with both transforms from these states, and see which agrees. First check that the two predictions differ by more than twice the tolerance on at least one link; then exactly one of them must agree with QE. If none does although gauge, origin, zone boundary and smooth part were checked, that is the result: the numbers are kept, and M is judged by the identities below alone. Compare the complex matrices, with the same bands, gauge and origin: singular values and spreads do not see a phase \\( e^{-i\mathbf b\cdot\mathbf t} \\), which displaces the centres.
 - One matrix product per pair (k, b). No FFT is needed.
 
 The partial-wave expansion, the limit \\( \mathbf b\to0 \\) and the change of M by \\( e^{-i\mathbf b\cdot\mathbf t} \\) under a translation of the crystal by t are checked in
@@ -63,6 +63,8 @@ The projectability of a band is \\( p\_m=(A\\,O^{+}A^\dagger)\_{mm} \\) with the
 trials. Test: a duplicated trial changes nothing.
 Within a group of degenerate bands single values depend on the arbitrary basis chosen by the eigensolver. There the matrix \\( AO^+A^\dagger \\) of the group is diagonalized first, the states (rows of A, both ends of M) are
 rotated accordingly, and then the limits are applied. Test: a rotated doublet gives the same subspace.
+Energy windows and projectabilities are combined first; then at every k and spin no band may be both frozen and excluded, and \\( N\_{frozen}\le N\_W\le N\_{allowed} \\). The start must supply the missing
+\\( N\_W-N\_{frozen} \\) independent directions among the allowed bands. Violations are errors with k and spin. Test: two conditions that are possible alone and impossible together.
 The band limit must not cut such a group: one more converged band is computed (unless the bands already exhaust the basis at that k), and if the last exported band is degenerate with it, the run stops with a message, or the number of bands is raised for **all** k points of the spin (the files have one band count) and checked again.
 
 The points of SCDM are selected once per spin, at one k point, and used for all others. At every k the smallest singular value of the selected columns is checked; a state can have no weight at points selected elsewhere. If it is too small, the run stops with spin, k and rank, and asks for
@@ -106,3 +108,6 @@ are later modules that start from the same data.
 - The same M, A, ε given to Wannier90: same spreads. M and A against those from QE states, compared by gauge-invariant quantities (\\( \Omega\_I \\), singular values).
 - Interpolated bands against direct diagonalization between mesh points.
 - [Open]: spin–orbit coupling with projectors labelled by j.
+
+The spread needs \\( \ln M\_{nn} \\), and its gradient divides by \\( M\_{nn} \\). A start of full rank does not exclude \\( M\_{nn}=0 \\) (one band whose states at neighbouring k are orthogonal). The magnitudes are checked first; if a small one
+remains after another gauge was tried, the run stops with spin, link and band and asks for a finer mesh or another subspace. The one-band example is a test.

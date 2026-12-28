@@ -55,7 +55,9 @@ from the operations of the start structure. An optimizer that uses coordinates \
 **Cell gradient.** Define the derivative of the discrete energy for a general deformation, \\( \delta E=\Omega\sum\_{ij}\sigma^{full}\_{ij}(\delta F\\,F^{-1})\_{ij} \\), with all nine components. With angular grids fixed in space it has a small
 antisymmetric part, because a rotation of a nonspherical on-site density against the grid changes the discrete XC energy. The reported stress σ is the symmetric part. The optimizer uses **symmetric** F (six coordinates, no rigid rotation), with
 the gradient \\( \mathrm{sym}[\Omega(\sigma^{full}+p)F^{-1}] \\) of \\( E+p\Omega \\): the antisymmetric part enters here once F differs from 1. SIRIUS varies nine components, and its `calc_lattice_derivatices` returns minus the given
-stress times \\( \Omega A^{-T} \\), with the sign changed by the caller. Tests: directional derivative of \\( E+p\Omega \\) in the coordinates of the optimizer, at a sheared cell with nonzero forces and general orientation; the
+stress times \\( \Omega A^{-T} \\), with the sign changed by the caller. The optimizer stops by **this** gradient, scaled to the units of stress, not by the reported \\( \sigma+p \\): away from \\( F=1 \\) one can vanish without the
+other. The physical condition on \\( \sigma+p \\) is tested in the fresh calculation, where \\( F=1 \\); if only that test fails, a finer angular grid is needed. Tests: the decision to stop at \\( F=\mathrm{diag}(s,t,1) \\), \\( s\ne t \\), with an
+antisymmetric part; directional derivative of \\( E+p\Omega \\) in the coordinates of the optimizer, at a sheared cell with nonzero forces and general orientation; the
 antisymmetric part decreases with a finer angular grid; with positive pressure and no other stress the first step shrinks the cell.
 
 For cell relaxation the basis set is kept during the run, and a final SCF with a new basis at the
