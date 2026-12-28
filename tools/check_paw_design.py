@@ -133,6 +133,20 @@ dR = rng.normal(size=v.size)
 dm = sum(d * sym(*p) for d, p in zip(dR, pairs))
 h = 1e-3
 check("dE/drho = B + 2 C rho", abs((e_coul(R + h * dm) - e_coul(R - h * dm)) / 2 / h - (B + 2 * C @ v) @ dR) / abs(ref), 1e-9)
+# prefactor of the radial Coulomb energy against Fourier space: n = r^l Y_L inside a sphere of radius rc has
+# E = 4 int f_l(q)^2 dq with f_l = rc^(l+2) j_(l+1)(q rc)/q, which gives the closed form below
+for l in range(3):
+    exact = 4 * np.pi * rc ** (2 * l + 5) / ((2 * l + 1) * (2 * l + 3) * (2 * l + 5))
+    check(f"radial Coulomb energy against Fourier space, l = {l}", abs(0.5 * coul(l, r ** l, r ** l) / exact - 1), 1e-10)
+# C assembled directly from the pair functions of the text (separate form), against the fitted one
+DIJL = np.einsum("r,Lr,ijLr->ijL", w, r ** (2 + LL[:, None]), PAIR[1] - PAIR[2])
+PT = PAIR[2] + DIJL[..., None] * g[LL]
+err = 0
+for a, b in [(0, 0), (0, 5), (3, 9), (7, 7), (11, 4), (len(pairs) - 1, 2)]:
+    (i, j), (m, n) = pairs[a], pairs[b]
+    c = 0.5 * sum(coul(LL[L], PAIR[1][i, j, L], PAIR[1][m, n, L]) - coul(LL[L], PT[i, j, L], PT[m, n, L]) for L in range(9))
+    err = max(err, abs(c - C[a, b]))
+check("C from the formula with pair functions", err, 1e-9)
 # neutrality of the compensated on-site density: monopole of n - n~ - g~ vanishes with Z
 q = moments(R) + D0
 n0 = expand(R, 1)[0] + nc - expand(R, 2)[0] - nct

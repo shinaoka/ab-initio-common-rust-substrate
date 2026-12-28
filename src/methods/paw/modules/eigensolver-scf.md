@@ -31,8 +31,12 @@ $$
 
 - Orthonormalization falls back to an eigenvalue-based one when Cholesky fails, and reports how many vectors were dropped.
 - After a loss of rank the block is filled up with new independent vectors, orthogonalized with S, and H and S are applied to them. Otherwise start vectors that span an
-  invariant subspace of too small dimension give zero residuals and the missing bands are never found. More bands than plane waves is an error.
+  invariant subspace of too small dimension give zero residuals and the missing bands are never found. More bands than the dimension is an error.
 - H Φ and S Φ are rotated together with Φ, never recomputed. This is why H and S are applied only to the new vectors.
+- A locked band is not always one of the lowest: an added band can fall below it later. Before the result is returned and at each restart, locked and active Ritz pairs are sorted together; a band
+  that moves into the requested set must reach the tolerance of the requested bands. Test: a restart before the lower state is found.
+- The dimension of the problem per k point is the number of independent coefficients over all ranks: \\( N\_G \\); \\( 2N\_G^{half}-1 \\) real ones for the half sphere at Γ; \\( 2N\_G \\) for spinors. Added vectors are limited by
+  what remains.
 - The solver returns the residual norm per band and never reports an unconverged band as converged.
 - Later: a solver without a growing subspace (Chebyshev filter or RMM-DIIS) for large cells.
 
@@ -40,10 +44,13 @@ $$
 
 Fixed, Gaussian, Fermi–Dirac, Methfessel–Paxton and Marzari–Vanderbilt smearing. The chemical potential is found by bisection over a bracket; the
 nonmonotonic schemes need a check for the right root. The energy contains \\( -TS \\), and forces are derivatives of this free energy.
+Occupation and entropy term must be derived as a pair for each scheme. For Methfessel–Paxton SIRIUS (`dft/smearing.cpp`) is no reference: its entropy lacks the factor of the width. Test: scaling all
+energies and the width by a factor scales F by the same factor.
 At fixed eigenvalues and width, \\( \partial F/\partial N=\mu \\) with \\( F=\sum f\varepsilon-TS \\) for smeared occupations. For fixed occupations of an insulator μ is any value in the gap.
 
-With smearing the number of bands must cover the tail of the occupations. If the electron number equals or exceeds the capacity of the bands there is no root: an error. If the highest band is still
-occupied beyond a small threshold, bands are added or a warning is given.
+With smearing the number of bands must cover the tail of the occupations. If the electron number equals or exceeds the capacity of the bands there is no root: an error. Otherwise the distance
+\\( (\varepsilon\_{top}-\mu)/w \\) of the highest band at **every** k point and spin is compared with a bound for the remaining occupation and entropy; bands are added or a warning is given. The value of the
+occupation itself is no test: with Methfessel–Paxton it changes sign and can vanish. Occupations above one or below zero are normal there.
 
 ## Total energy in the loop
 
@@ -73,9 +80,12 @@ The mixed vector is \\( (n\_{\mathbf G},\ m\_{\mathbf G},\ \rho^a\_{ij}) \\). SI
 
 - Anderson/Pulay mixing with a history of 8, solved by a stable least-squares method. SIRIUS default: Anderson, β = 0.7.
 - Metric: Hartree-like \\( 4\pi/G^2 \\) for the charge, constant for the magnetization, and a weight for \\( \rho\_{ij} \\). [Open]: value of that weight.
-- Kerker preconditioning for metals, off for insulators.
+- Kerker preconditioning of the **charge** for metals, off for insulators. The \\( \mathbf G=0 \\) component of the magnetization is mixed like the others; a factor 0 there would freeze the total moment.
+- The charge is a constraint, not a result of mixing. At the start, after a restart, after a change of the cell and after mixing: augmented form \\( \Omega n\_{\mathbf G=0}=N\_{el} \\); separate form
+  \\( \int n\_v+\sum\rho\_{ij}q\_{ij}=N\_{el} \\) and \\( \int\tilde\rho=0 \\). The norm below does not see a violation.
 - Convergence is judged by the residual \\( \delta=\text{out}-\text{in} \\) in a **positive** norm: \\( 4\pi/G^2 \\) without \\( \mathbf G=0 \\) for the charge, a constant weight for the magnetization **including** its
-  \\( \mathbf G=0 \\) component, and a positive weight for each spin of \\( \rho^a\_{ij} \\). In Hartree units this is comparable to QE's `conv_thr`. The difference of two energy estimators can vanish
+  \\( \mathbf G=0 \\) component, and a positive weight for each spin of \\( \rho^a\_{ij} \\). The quantity compared with the threshold is the **square** of the norm, an extensive energy:
+  \\( \frac\Omega2\sum\_{\mathbf G\ne0}4\pi|\delta n\_{\mathbf G}|^2/G^2 \\) plus the other parts. It has the unit of QE's `conv_thr` (Ry there), but is not the same estimator. Test: it doubles for a doubled cell. The difference of two energy estimators can vanish
   while the magnetization still changes, because its charge and spin parts have opposite signs.
 
 ## Loop
@@ -98,4 +108,4 @@ Non-self-consistent runs (bands, dense meshes for Wannier functions) use the sam
 - An iteration with a small difference of the energy estimators and a large residual of the magnetization is not accepted as converged.
 - The converged energy does not depend on mixing, start vectors or a single-precision start, for a system with one solution. Magnetic systems have several; compare only runs with the same
   moments.
-- Si, Al, Fe (magnetic), MgO: energies against QE.
+- Si, Al, Fe (magnetic), TiO₂: energies against QE.

@@ -46,6 +46,9 @@ For norm-conserving files neither; `PP_CHI` is a trial orbital and not dual to t
 
 A `cutoff_radius_index` of 0 for a projector means "not given", not "empty": the whole array is used, without trailing zeros (as in SIRIUS).
 
+A radial grid may start at exactly r = 0. The divisions by r and r² in the table then use the limit from the points with r > 0, or the integrals are done directly with the stored weighted functions.
+Test: a file with zero origin.
+
 Points where files differ: `PP_BETA` arrays have a cutoff index that may be 0; `PP_QIJL` exists only with
 `q_with_l="true"`, older ultrasoft files store `PP_QIJ` with polynomial coefficients near the origin; numbers may use the
 Fortran exponent `D`; attributes contain padding blanks; the element name may be padded.

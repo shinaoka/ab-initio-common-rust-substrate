@@ -29,6 +29,7 @@ $$
 
 - The projectors in P must carry the full phase \\( e^{-i(\mathbf k+\mathbf G)\cdot\mathbf R\_a} \\), as in [the Hamiltonian](hamiltonian-density.md). The factor
   \\( e^{-i\mathbf b\cdot\mathbf R\_a} \\) belongs to this convention.
+- Links are complex, also between states at Γ: with \\( \mathbf b=\mathbf G\_0 \\) the shifted coefficients have no symmetry under \\( \mathbf G\to-\mathbf G \\). They are computed on the full sphere.
 - If \\( \mathbf k+\mathbf b \\) leaves the mesh by a reciprocal vector \\( \mathbf G\_0 \\), shift the coefficients:
   \\( c\_{\mathbf k'+\mathbf G\_0,\mathbf G}=c\_{\mathbf k',\mathbf G+\mathbf G\_0} \\). P does not change.
 - \\( Q\_{ij}(\mathbf 0)=q\_{ij} \\). For ultrasoft data without partial waves use the transform of the augmentation function.
@@ -53,6 +54,9 @@ This formula is for all-electron trial orbitals \\( g\_n \\) and needs the parti
 | Atomic orbitals of the dataset (`PP_CHI`) or hydrogen-like orbitals | default when the user knows the orbitals |
 | SCDM (Damle, Lin, Ying): columns selected by pivoted QR of the density matrix | no user input |
 | Projectability disentanglement (Qiao, Pizzi, Marzari) | automatic high-throughput runs, entangled bands |
+
+Projectability disentanglement is more than a start: from the projectabilities, bands are frozen, excluded or left free at each k point, and the disentanglement keeps these sets in every iteration.
+A large A only favours a band in the first iteration. Test: a frozen state stays and an excluded state stays out, also when the spread prefers otherwise.
 
 SCDM selects real-space points from the smooth functions; the phases are only a start, so the on-site part may be left out there.
 

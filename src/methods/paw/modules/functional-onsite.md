@@ -27,6 +27,7 @@ P^a\_{in} = \langle\tilde p^a\_i|\tilde\psi\_n\rangle,\qquad
 $$
 
 With real harmonics and collinear spin only the real symmetric part of \\( \rho\_{ij} \\) enters.
+In all chapters of the PAW part \\( Y\_L \\) means the **real** harmonics, called \\( S\_{lm} \\) in [Notation](../../../conventions/notation.md); the letter S is the overlap here.
 \\( G\_{ijL} \\) are real Gaunt coefficients; \\( L \\) stands for \\( (l,m) \\).
 
 ## Two conventions
