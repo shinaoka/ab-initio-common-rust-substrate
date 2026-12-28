@@ -62,6 +62,9 @@ The projectability of a band is \\( p\_m=(A\\,O^{+}A^\dagger)\_{mm} \\) with the
 trials. Test: a duplicated trial changes nothing.
 Within a group of degenerate bands single values depend on the arbitrary basis chosen by the eigensolver. There the matrix \\( AO^+A^\dagger \\) of the group is diagonalized first, the states (rows of A, both ends of M) are
 rotated accordingly, and then the limits are applied. Test: a rotated doublet gives the same subspace.
+The band limit must not cut such a group: one more converged band is computed, and if the last exported band is degenerate with it, the group is completed or the run stops with a message.
+
+The points of SCDM are selected once per spin, at one k point, and used for all others.
 
 SCDM selects real-space points from the smooth functions; the phases are only a start, so the on-site part may be left out there.
 

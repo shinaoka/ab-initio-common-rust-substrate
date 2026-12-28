@@ -49,7 +49,8 @@ numerical check like the one for forces.
 QE prints the stress with the opposite sign (positive: compression) and in kbar and Ry/bohr³; its numbers are converted when they are read in.
 
 The stress belongs to a fixed set of plane waves. At an external pressure p the cell minimizes \\( F+p\Omega \\), i.e. it drives \\( \sigma\_{\alpha\beta}+p\\,\delta\_{\alpha\beta} \\) to zero (positive σ: tension). The on-site terms assume that the augmentation spheres of neighbouring atoms, including periodic images, do not overlap much. Finite differences do not show a violation, so relaxation checks the
-distances and warns. For cell relaxation the basis set is kept during the run, and a final SCF with a new basis at the
+distances and warns. A strain can split a star of k points. Then the representative no longer stands for all of them: the calculation uses the full mesh of the start, each point with its own fixed G list, or creates the missing points
+from the operations of the start structure. For cell relaxation the basis set is kept during the run, and a final SCF with a new basis at the
 same cutoff shows the effect of the basis change. Forces and \\( \sigma+p \\) are computed again in the new basis; if they exceed the tolerance, the relaxation continues from there with the new basis. It does **not** show the cutoff error: that needs the stress at the same geometry with a higher cutoff.
 
 ## Irreducible k points
@@ -60,6 +61,7 @@ contribution of a single k point.
 
 ## Tests
 
+- The tests with reconverged energies are required for the augmented form. The separate form is tested at frozen states until a program has an SCF for it.
 - Total force and stress: finite differences of the **total** free energy, converged again at each displacement, at fixed smearing and electron number. Both conventions, spin-polarized
   with unequal moments, GGA, low-symmetry cell. Strains keep the set of plane waves.
 - The check program detects an exchange of the two core potentials (V_xc and V_eff in the row of V_c). Port this negative test.

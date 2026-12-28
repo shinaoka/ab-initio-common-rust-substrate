@@ -29,7 +29,8 @@ $$
 | Convergence (first screening) | change of the eigenvalue, \\( 10^{-2} \\) Ha at the start, tightened during the SCF |
 | Early restart | when more than 5 bands can be locked and unconverged/lockable < 0.5 |
 
-- Orthonormalization falls back to an eigenvalue-based one when Cholesky fails, and reports how many vectors were dropped.
+- Orthonormalization falls back to an eigenvalue-based one when Cholesky fails. Directions with eigenvalues near zero, relative to the largest one, are dropped and counted. A clearly negative eigenvalue means that S is not
+  positive (bad dataset or bug) and is an error of its own.
 - After a loss of rank the block is filled up with new independent vectors, orthogonalized with S, and H and S are applied to them. Otherwise start vectors that span an
   invariant subspace of too small dimension give zero residuals and the missing bands are never found. More bands than the dimension is an error.
 - H Φ and S Φ are rotated together with Φ, never recomputed. This is why H and S are applied only to the new vectors.
@@ -45,8 +46,10 @@ $$
 ## Occupations
 
 Fixed, Gaussian, Fermi–Dirac, Methfessel–Paxton and Marzari–Vanderbilt smearing. The chemical potential is found by bisection over a bracket; the
-nonmonotonic schemes can have several roots. Rule: the root nearest to the μ of Gaussian smearing with the same width; two equally near roots are an error. The energy contains \\( -TS \\), and forces are derivatives of this free energy.
-Occupation and entropy term must be derived as a pair for each scheme. For Methfessel–Paxton SIRIUS (`dft/smearing.cpp`) is no reference: its entropy lacks the factor of the width. Test: scaling all
+nonmonotonic schemes can have several roots. Rule: the root nearest to the μ of Gaussian smearing with the same width; two equally near roots are an error. Finding it needs all sign changes in a neighbourhood of that μ, not one bisection
+from an arbitrary bracket: for two levels at ±2w and one electron, first-order Methfessel–Paxton has roots at 0 and on both sides. The result must not depend on the bracket. The energy contains \\( -TS \\), and forces are derivatives of this free energy.
+Occupation and entropy term must be derived as a pair for each scheme. For Methfessel–Paxton SIRIUS (`dft/smearing.cpp`) is no reference: its entropy lacks the factor of the width and its
+occupations are cut off at zero. Test: scaling all
 energies and the width by a factor scales F by the same factor.
 At fixed eigenvalues and width, \\( \partial F/\partial N=\mu \\) with \\( F=\sum f\varepsilon-TS \\) for smeared occupations. For fixed occupations of an insulator μ is any value in the gap.
 

@@ -61,6 +61,8 @@ $$
   (as in `generate_rho_aug`). With shape functions the pair index is first reduced to L.
 - The adjoint operation gives the D matrix: \\( \int V Q^a\_{ij}=\sum\_{\mathbf G}V^{\*}\_{\mathbf G}Q\_{ij}(\mathbf G)e^{-i\mathbf G\cdot\mathbf R\_a} \\).
 - Symmetrize both \\( n\_{\mathbf G} \\) and \\( \rho^a\_{ij} \\) when only the irreducible k points are used.
+- The k points of a calculation are one of three kinds: a **full** mesh, a list of **representatives** with the weights of their stars, or a path (no density). The rule below is applied to the full mesh. A list of
+  representatives is first expanded to its stars. An explicit list whose kind cannot be established is used as a full list without symmetrization only if the user says so; otherwise it is rejected.
 - Only operations that map the actual k mesh, with its shift and weights, onto itself (modulo reciprocal lattice vectors) and that are compatible with the FFT grid may be used, for the reduction
   and for the symmetrization alike. A cubic crystal with a 4×6×4 mesh has fewer of them than the crystal.
 - With magnetic moments, the irreducible mesh and the symmetrization use the same subgroup: operations that map an atom to one with a different moment are dropped. Otherwise
@@ -75,7 +77,9 @@ $$
 The following holds for the augmented form; in the separate form \\( \tilde\rho \\) is neutral by itself and there is no Ewald sum. The cell is neutral. Dropping \\( \mathbf G=0 \\) in \\( E\_H \\), using \\( V\_{loc}(0) \\) above and the Ewald sum with background belong together. Charged cells need a stated
 convention for all three and are not covered. [Open]
 
-XC on the dense box with functionals from xcx. For GGA use the discrete adjoint of the gradient, so that the potential is the exact derivative
+XC on the dense box with functionals from xcx. With collinear spin the field \\( (V\_{xc}^\uparrow-V\_{xc}^\downarrow)/2 \\) is used directly. It is not zero where the magnetization is zero: gradient terms contribute there. SIRIUS sets it to zero for \\( |m|<10^{-8} \\)
+(`potential/xc.cpp`), so its values at such points are no reference. Test: constant n and \\( m=a(1-\cos Gx) \\), derivative of the discrete energy with respect to a component of m.
+For GGA use the discrete adjoint of the gradient, so that the potential is the exact derivative
 of the discrete energy. [Open]: density and gradient thresholds that match QE.
 
 ## Tests
