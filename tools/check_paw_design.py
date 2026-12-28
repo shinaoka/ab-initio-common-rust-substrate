@@ -270,7 +270,36 @@ for s in (0, 1):
     ortho[:, SP == s] = c @ np.linalg.inv(np.linalg.cholesky(gram)).conj().T
 smat = np.eye(sel.size) + sum(np.conj(q).T @ dS[a] @ q for a, q in enumerate(pr))
 check("S is positive definite", -np.linalg.eigvalsh(smat)[0], 0.0)
-check("augmented: electron number of orthonormal states", abs(state(ortho, pos, True)[7][0].real * vol - f.sum()), 1e-12)
+for s in (0, 1):
+    c = ortho[:, SP == s]
+    gram = np.conj(c).T @ c + sum(np.conj(q @ c).T @ dS[a] @ (q @ c) for a, q in enumerate(pr))
+    check(f"C^+ S C = 1, spin {s}", np.max(abs(gram - np.eye(c.shape[1]))), 1e-12)
+f_saved, Q0_saved = f, Q0
+f = np.array([1.0, 0.7, 0.3])                         # admissible for one k point and one spin each
+Q0 = [-np.eye(9)[0] * (NC[a][0].real + x) / np.sqrt(4 * np.pi) for a, x in enumerate((1.2, 0.8))]   # nuclei: 2 electrons
+check("augmented: electron number of orthonormal states", abs(state(ortho, pos, True)[7][0].real * vol - 2), 1e-12)
+check("separate: neutral for orthonormal states", abs(state(ortho, pos, False)[7][0]) * vol, 1e-12)
+f, Q0 = f_saved, Q0_saved
+
+
+def nonlocal_and_local(c, v):
+    """V c + sum_a p (int V Q) p^+ c for a potential v on the grid: the part of H that depends on V (augmented form)."""
+    vG, out = toG(v), []
+    for n in range(c.shape[1]):
+        box = np.zeros(N ** 3, complex)
+        box[sel] = c[:, n]
+        out.append(toG(v * toR(box))[sel])
+    out = np.stack(out, 1)
+    for a, q in enumerate(pr):
+        pc = np.exp(-1j * G @ pos[a]) * KEEP
+        d = DEL[a] @ np.array([np.sum(np.conj(vG) * GF[:, L] * pc).real for L in range(9)])
+        out = out + np.conj(q).T @ (d @ (q @ c))
+    return out
+
+
+vt = np.cos(ints @ np.array([1, 2, 0]) * 2 * np.pi / N) * 0.4
+shift = nonlocal_and_local(ortho, vt + 0.37) - nonlocal_and_local(ortho, vt)
+check("augmented: H[V + c] - H[V] = c S on a block", np.max(abs(shift - 0.37 * smat @ ortho)), 1e-12)
 check("adding a constant to V changes D by the constant times q",
       max(np.max(abs(DEL[a] @ np.eye(9)[0] * GF[0, 0].real - dS[a])) for a in range(nat)), 1e-12)
 

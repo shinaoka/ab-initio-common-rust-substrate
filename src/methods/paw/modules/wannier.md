@@ -67,6 +67,10 @@ The band limit must not cut such a group: one more converged band is computed (u
 
 The points of SCDM are selected once per spin, at one k point, and used for all others.
 
+For freezing and excluding bands only this pseudo form is used (smooth trials, metric S): there \\( AO^+A^\dagger \\) is a projector and every \\( p\_m \\) lies in [0, 1]. With all-electron trials and an incomplete set of partial
+waves it is not one, because the states are normalized with S and not with the reconstructed functions; \\( p\_m \\) can exceed 1. Such an A may be exported as a start. Test: the trial projector is idempotent,
+with an incomplete set of partial waves too.
+
 SCDM selects real-space points from the smooth functions; the phases are only a start, so the on-site part may be left out there.
 
 ## Localization
@@ -81,6 +85,9 @@ First version: a full k mesh without symmetry reduction. Later: rotate the state
 real harmonics and the shift of atoms to other cells.
 
 ## After localization
+
+On a shifted mesh \\( \mathbf k=\mathbf k\_0+\mathbf q \\), moving a hopping to an equivalent image \\( \mathbf L+\mathbf T \\) (T a translation of the mesh supercell) multiplies it by \\( e^{-i\mathbf k\_0\cdot\mathbf T} \\). Test: the interpolated
+Hamiltonian reproduces \\( U^\dagger\varepsilon U \\) at all input points, also for a half-shifted mesh.
 
 Hamiltonian \\( t\_{mn}(\mathbf L) \\), interpolated bands and velocities, density of states, `hr.dat`. Berry-phase quantities, electron–phonon coupling and constrained RPA
 are later modules that start from the same data.

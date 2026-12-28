@@ -78,11 +78,12 @@ The following holds for the augmented form; in the separate form \\( \tilde\rho 
 convention for all three and are not covered. [Open]
 
 XC on the dense box with functionals from xcx. **Inadmissible densities.** After mixing, or with negative occupations, n or one spin density can be negative at a point. The rule must be one function of the input, on the dense grid and on the atoms alike: XC is evaluated
-at \\( g(n\_\sigma) \\) with \\( g(x)=x \\) for \\( x\ge\delta \\), \\( (x+\delta)^2/4\delta \\) for \\( |x|<\delta \\) and 0 below, a continuously differentiable cut with a small fixed δ. A sharp \\( \max(x,0) \\) would have two
+at \\( g(n\_\sigma) \\) with \\( g(x)=x \\) for \\( x\ge\delta \\), \\( 2x^2/\delta-x^3/\delta^2 \\) for \\( 0<x<\delta \\) and 0 for \\( x\le0 \\), a continuously differentiable cut with a small fixed δ. Vacuum stays
+vacuum: \\( g(0)=0 \\), so empty space has no energy and no stress (test: the energy of an atom does not change with the size of the vacuum through XC). A sharp \\( \max(x,0) \\) would have two
 different derivatives at full polarization. The potential is the derivative of **this** energy, with the factor \\( g'(n\_\sigma) \\) (for GGA the derivative of the cut is applied after the adjoint of
 the gradient). The charge itself is not changed. If mixing produces a cut charge above a threshold, the step is repeated with less mixing, a limited number of times. If the input or the converged density itself
 exceeds it, less mixing cannot help: the run stops with an error that states the cut charge. SIRIUS cuts the densities but returns the uncut derivative: no reference for any field in which the cut is active anywhere, since gradients and projections spread the
-difference to other points.
+difference to other points. Replays use whole fields in which neither cut is active.
 
 With collinear spin the field \\( (V\_{xc}^\uparrow-V\_{xc}^\downarrow)/2 \\) is used directly. It is not zero where the magnetization is zero: gradient terms contribute there. SIRIUS sets it to zero for \\( |m|<10^{-8} \\)
 (`potential/xc.cpp`), so its values at such points are no reference. Test: constant n and \\( m=a(1-\cos Gx) \\), derivative of the discrete energy with respect to a component of m.

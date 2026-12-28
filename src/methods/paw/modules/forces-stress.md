@@ -51,7 +51,8 @@ QE prints the stress with the opposite sign (positive: compression) and in kbar 
 The stress belongs to a fixed set of plane waves. At an external pressure p the cell minimizes \\( F+p\Omega \\), i.e. it drives \\( \sigma\_{\alpha\beta}+p\\,\delta\_{\alpha\beta} \\) to zero (positive σ: tension). The on-site terms assume that the augmentation spheres of neighbouring atoms, including periodic images, do not overlap much. Finite differences do not show a violation, so relaxation checks the
 distances and warns. A strain can split a star of k points. Then the representative no longer stands for all of them: the calculation uses the full mesh of the start, each point with its own fixed G list, or creates the missing points
 from the operations of the start structure. For cell relaxation the basis set is kept during the run, and a final SCF with a new basis at the
-same cutoff shows the effect of the basis change. Forces and \\( \sigma+p \\) are computed again in the new basis; if they exceed the tolerance, the relaxation continues from there with the new basis. It does **not** show the cutoff error: that needs the stress at the same geometry with a higher cutoff.
+same cutoff shows the effect of the basis change. The end of a relaxation is a fresh calculation from the **written** final structure, with a new
+basis and a new angular grid of the on-site XC. Its forces and \\( \sigma+p \\) decide; if they exceed the tolerance, the relaxation continues with these new discretizations. A restart from a checkpoint keeps the old ones. It does **not** show the cutoff error: that needs the stress at the same geometry with a higher cutoff.
 
 ## Irreducible k points
 
@@ -66,5 +67,7 @@ contribution of a single k point.
   with unequal moments, GGA, low-symmetry cell. Strains keep the set of plane waves.
 - The check program detects an exchange of the two core potentials (V_xc and V_eff in the row of V_c). Port this negative test.
 - Sum rules: net force zero up to the grid error; symmetric stress.
+- An energy term has contributions in several terms of the force: at frozen coefficients an atom moves both its augmentation charge and, through the projectors, \\( \rho\_{ij} \\). Compare the difference of one energy term with
+  the **sum** of its parts, or vary the arguments one at a time (phases at fixed \\( \rho\_{ij} \\), then projectors at fixed charges). The same holds for strain.
 - Single terms: finite differences at **frozen** coefficients, occupations and eigenvalues, including the term \\( -f\_n\varepsilon\_n\partial\tilde S \\). A term of a reconverged calculation has no such
   derivative of its own, because the response of the states cancels only in the total.

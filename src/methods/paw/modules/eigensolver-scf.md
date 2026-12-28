@@ -29,7 +29,8 @@ $$
 | Convergence (first screening) | change of the eigenvalue, \\( 10^{-2} \\) Ha at the start, tightened during the SCF |
 | Early restart | when more than 5 bands can be locked and unconverged/lockable < 0.5 |
 
-- Orthonormalization falls back to an eigenvalue-based one when Cholesky fails. Directions with eigenvalues near zero, relative to the largest one, are dropped and counted. A clearly negative eigenvalue means that S is not
+- Orthonormalization falls back to an eigenvalue-based one when Cholesky fails, when its smallest pivot is small relative to the largest, or when the result is not orthonormal. Two nearly parallel vectors can pass Cholesky
+  and still give a bad basis (test case). Directions with eigenvalues near zero, relative to the largest one, are dropped and counted. A clearly negative eigenvalue means that S is not
   positive (bad dataset or bug) and is an error of its own.
 - After a loss of rank the block is filled up with new independent vectors, orthogonalized with S, and H and S are applied to them. Otherwise start vectors that span an
   invariant subspace of too small dimension give zero residuals and the missing bands are never found. More bands than the dimension is an error.
@@ -50,7 +51,7 @@ nonmonotonic schemes can have several roots. Rule: the root nearest to the μ of
 without a sign change (accepted if N agrees within the tolerance). One bisection from an arbitrary bracket is not enough: for two levels at ±2w and one electron, first-order Methfessel–Paxton has roots at 0 and on both sides. The result must not depend on the bracket.
 
 Where roots merge or the selected root changes, F is not differentiable: the energies of two roots differ by \\( \int\_{\mu\_1}^{\mu\_2}[N\_\*-N(\mu)]d\mu \\). There \\( \partial F/\partial N=\mu \\) and forces do not hold. The solver reports
-when \\( dN/d\mu \\) at the root is small or negative or another root is close; a relaxation does not treat a step across such a point as one smooth surface. Derivative tests use spectra away from it. The energy contains \\( -TS \\), and forces are derivatives of this free energy.
+when \\( dN/d\mu \\) at the root is small or negative, or when a second root is almost equally far from the Gaussian μ; a relaxation does not treat a step across such a point as one smooth surface. Derivative tests use spectra away from it. The energy contains \\( -TS \\), and forces are derivatives of this free energy.
 Occupation and entropy term must be derived as a pair for each scheme. For Methfessel–Paxton SIRIUS (`dft/smearing.cpp`) is no reference: its entropy lacks the factor of the width and its
 occupations are cut off at zero. Test: scaling all
 energies and the width by a factor scales F by the same factor.
