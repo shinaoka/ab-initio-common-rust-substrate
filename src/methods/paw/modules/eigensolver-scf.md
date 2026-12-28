@@ -36,6 +36,9 @@ $$
 - After a loss of rank the block is filled up with new independent vectors, orthogonalized with S, and H and S are applied to them. Otherwise start vectors that span an
   invariant subspace of too small dimension give zero residuals and the missing bands are never found. More bands than the dimension is an error.
 - H Φ and S Φ are rotated together with Φ, never recomputed. This is why H and S are applied only to the new vectors.
+- Locking must not block another band. If v is kept orthogonal to a locked u, the part of its residual along u is \\( [(H-\varepsilon\_uS)u]^\dagger v \\), and no correction outside u removes it. Added bands with a loose tolerance are
+  therefore only locked softly: they get no corrections but stay in the subspace of the Rayleigh–Ritz step. The same holds for any locked band whose residual limits a wanted one. Test: three states, start in
+  span(e₂, e₃), weak coupling H₁₃, stronger H₁₂.
 - A locked band is not always one of the lowest: an added band can fall below it later. Before the result is returned and at each restart, locked and active Ritz pairs are sorted together; a band
   that moves into the requested set must reach the tolerance of the requested bands. Test: a restart before the lower state is found.
 - The dimension of the problem per k point is the number of independent coefficients over all ranks: \\( N\_G \\); \\( 2N\_G^{half}-1 \\) real ones for the half sphere at Γ; \\( 2N\_G \\) for spinors. Added vectors are limited by

@@ -65,14 +65,16 @@ Within a group of degenerate bands single values depend on the arbitrary basis c
 rotated accordingly, and then the limits are applied. Test: a rotated doublet gives the same subspace.
 The band limit must not cut such a group: one more converged band is computed (unless the bands already exhaust the basis at that k), and if the last exported band is degenerate with it, the run stops with a message, or the number of bands is raised for **all** k points of the spin (the files have one band count) and checked again.
 
-The points of SCDM are selected once per spin, at one k point, and used for all others.
+The points of SCDM are selected once per spin, at one k point, and used for all others. At every k the smallest singular value of the selected columns is checked; a state can have no weight at points selected elsewhere. If it is too small, the run stops with spin, k and rank, and asks for
+another start.
 
 For freezing and excluding bands only this pseudo form is used (smooth trials, metric S): there \\( AO^+A^\dagger \\) is the projector on the trial space, restricted to the computed bands. Its eigenvalues and every \\( p\_m \\) lie in [0, 1]; it is itself a projector exactly if the projector
 on the trial space maps the space of the bands into itself, so this is no test for missing bands. With all-electron trials and an incomplete set of partial
 waves it is not one, because the states are normalized with S and not with the reconstructed functions; \\( p\_m \\) can exceed 1. Such an A may be exported as a start. Tests, with an incomplete set of partial waves too: the projector in the full
 basis is idempotent; the restricted matrix lies between 0 and 1 and does not change when a trial is duplicated; one band \\( e\_1 \\) and one trial \\( (e\_1+e\_2)/\sqrt2 \\) with S = 1 give 1/2.
 
-The choice follows the **kind** of the dataset, not the presence of partial waves: an ultrasoft file may contain partial waves, but nothing guarantees that they reconstruct the state, so the all-electron form is for PAW only.
+The choice follows the **kind** of the dataset, not the presence of partial waves: an ultrasoft file may contain partial waves, but nothing guarantees that they reconstruct the state, so the all-electron form is for PAW only,
+and only if all atoms of the cell are PAW: a trial function reaches into neighbouring spheres. Mixed cells use smooth trials with the S of the whole cell.
 
 SCDM selects real-space points from the smooth functions; the phases are only a start, so the on-site part may be left out there.
 
