@@ -370,7 +370,7 @@ This is independent of whether spin-orbit coupling is present. Other combination
 - The matrix-element terms (kinetic, nonlocal, projector-expansion \\( V^{\mathrm{na}} \\)) and the Pulay term only require replacing
   \\( g\_s\sum\_\sigma\rho^\sigma \\) in the collinear table (TN23 Eq. 16–31, 62–67) by the contraction of Sec. 1.4. The spin-orbit terms can be handled in the same way with
   \\( \partial/\partial\tau\_\gamma\\,\tau\_\eta \\) for each two-center factor.
-- The exchange-correlation volume term and the LDA term have the same form as collinear when written in \\( n'\_\sigma \\). The additional GGA part can also be written with finite-difference gradients of \\( n'\_\sigma \\), but
+- The exchange-correlation volume term and the LDA term have the same form as collinear when written in \\( n'\_\sigma \\). The additional GGA part can also be written with the gradient rule of [grid](grid-poisson-xc.md) §4.5 for \\( n'\_\sigma \\), but
   the treatment of points with \\( \lVert\mathbf m\rVert\to 0 \\) must be decided.
 - The stress of the DFT+U, constraint and Zeeman terms has not been examined.
 

@@ -331,30 +331,62 @@ $$
 
 (\\( e\_{\mathrm{xc}} = (n+n\_{\mathrm{pcc}})\varepsilon\_{\mathrm{xc}} \\) is the energy per volume). In LDA there is no second term.
 
-### 4.5 GGA gradients: 27-point polynomial fit [Public] [Convention]
+### 4.5 GGA gradients [Public] [Design]
+
+[Public] Section 11 of the manual: GGA density gradients are evaluated in real space from a grid point and its surrounding grid points; the reference uses a 27-point polynomial fit.
+
+[Design] The reimplementation uses the orientation-independent Voronoi-neighbour rule below as the default for GGA (decided 2026-12-28, [#18](https://github.com/shinaoka/ab-initio-common-rust-substrate/issues/18)).
+The 27-point polynomial fit remains as a non-default option, used only to compare with the reference; fixture tests that need reference agreement select it and keep their gates.
+
+#### 4.5.1 Voronoi-neighbour rule (default) [Design]
+
+For a grid point, take the neighbours \\(\mathbf d\\) whose bisector planes form the faces of the Voronoi (Wigner-Seitz) cell of the grid lattice \\(\\{j\mathbf h\_1 + k\mathbf h\_2 + l\mathbf h\_3\\}\\).
+With \\(A\_{\mathbf d}\\) the area of the face belonging to \\(\mathbf d\\):
+
+$$
+c\_{\mathbf d} = \frac{A\_{\mathbf d}}{\lvert\mathbf d\rvert},\qquad
+M = \sum\_{\mathbf d} c\_{\mathbf d}\\,\mathbf d\mathbf d^{\mathsf T},\qquad
+w(\mathbf d) = M^{-1} c\_{\mathbf d}\\,\mathbf d,\qquad
+(D f)(\mathbf r) = \sum\_{\mathbf d} w(\mathbf d)\\, f(\mathbf r+\mathbf d)
+$$
+
+This is the least-squares fit of a linear function to \\(f(\mathbf r+\mathbf d)-f(\mathbf r)\\) with weights \\(c\_{\mathbf d}\\) (the \\(f(\mathbf r)\\) terms cancel in \\(\pm\mathbf d\\) pairs).
+By the divergence theorem \\(M = 2\Delta V\\,\mathbf 1\\), so
+
+$$
+w(\mathbf d) = \frac{A\_{\mathbf d}\\,\mathbf d}{2\Delta V\\,\lvert\mathbf d\rvert}
+$$
+
+- **Orientation:** \\(A\_{\mathbf d}\\) and \\(\lvert\mathbf d\rvert\\) depend only on the metric \\(\mathbf h\_i\cdot\mathbf h\_j\\). For a rotation \\(R\\), \\(w(R\mathbf d) = R w(\mathbf d)\\), so the rule turns with the cell. It has the full point symmetry of the grid and does not depend on which lattice vectors describe it.
+- **Order:** \\(w(-\mathbf d) = -w(\mathbf d)\\), so the fit is exact for polynomials of total degree at most 2 on any grid; the error is \\(O(h^2)\\), as for the 27-point rule.
+- **Orthogonal grid:** the neighbours are \\(\pm\mathbf h\_i\\), and the rule is the central difference \\((f\_{+} - f\_{-})/(2h\_i)\\), the same weights as the 27-point fit.
+- **fcc grid:** the 12 nearest neighbours with equal weights.
+- **Range:** for a reduced grid basis all neighbours lie in the 27-point stencil \\(\mathbf d\_{jkl} = j\mathbf h\_1 + k\mathbf h\_2 + l\mathbf h\_3\\) (\\(j,k,l\in\\{-1,0,1\\}\\)), so the halo width 1 is unchanged. Otherwise the code needs a wider halo or must stop with an error.
+
+The density whose gradient is taken is \\(\tilde n\_\sigma\\), including PCC.
+
+#### 4.5.2 27-point polynomial fit (comparison option) [Public] [Convention]
 
 [Public] Section 11 of the manual: GGA density gradients are evaluated in real space by fitting a polynomial through a grid point and its 26 surrounding points (27 points in all).
 
 [Convention] Specifically:
 
-1. Take the 27 points at displacements \\( \mathbf d\_{jkl} = j\mathbf h\_1 + k\mathbf h\_2 + l\mathbf h\_3 \\) (\\( j,k,l\in\\{-1,0,1\\} \\)) from the central grid point.
-2. Make a linear combination of the 27 monomials \\( x^p y^q z^s \\) (\\( p,q,s\in\\{0,1,2\\} \\)) in the Cartesian coordinates \\( \mathbf d = (x,y,z) \\) match the values at the 27 points
+1. Take the 27 points at displacements \\(\mathbf d\_{jkl} = j\mathbf h\_1 + k\mathbf h\_2 + l\mathbf h\_3\\) (\\(j,k,l\in\\{-1,0,1\\}\\)) from the central grid point.
+2. Make a linear combination of the 27 monomials \\(x^p y^q z^s\\) (\\(p,q,s\in\\{0,1,2\\}\\)) in the Cartesian coordinates \\(\mathbf d = (x,y,z)\\) match the values at the 27 points
    exactly (a 27×27 linear system; the coefficient matrix depends only on the grid, so its inverse is built only once).
-3. The gradient is given by the first-order coefficients of \\( x, y, z \\).
+3. The gradient is given by the first-order coefficients of \\(x, y, z\\).
 
-This method is exact for polynomials of total degree at most 2, and on orthogonal grids coincides with the central difference \\( (f\_{+} - f\_{-})/(2h) \\) in each direction (confirmed by the script).
-The density whose gradient is taken is \\( \tilde n\_\sigma \\), including PCC.
+This method is exact for polynomials of total degree at most 2, and on orthogonal grids coincides with the central difference \\((f\_{+} - f\_{-})/(2h)\\) in each direction (confirmed by the script).
+It is selected only for comparison with the existing implementation. The density whose gradient is taken is \\(\tilde n\_\sigma\\), including PCC.
 
-The second term of the potential, \\( \nabla\cdot(\partial e\_{\mathrm{xc}}/\partial\nabla\tilde n\_\sigma) \\), is also computed by applying the same fit to the three components of
-\\( \partial e\_{\mathrm{xc}}/\partial\nabla\tilde n\_\sigma \\) obtained at each grid point.
-Hence the potential depends on values up to ±2 points from the center in each direction.
+#### 4.5.3 Consistency of energy, potential, forces and stress [Design] (derived, checked)
 
-**The potential is the exact derivative of the discretized energy** [Public] (derived, checked).
-Write the fit as \\( (D\_a f)(\mathbf r) = \sum\_{\mathbf d} w\_a(\mathbf d)\\, f(\mathbf r + \mathbf d) \\), \\( a = x, y, z \\), with \\( \mathbf d \\) running over the 27 displacements.
+The energy stays \\(E = \Delta V\sum\_p e\_{\mathrm{xc}}(\tilde n\_p, (D\tilde n)\_p)\\); only the gradient operator \\(D\\) changes.
+Write either rule as \\((D\_a f)(\mathbf r) = \sum\_{\mathbf d} w\_a(\mathbf d)\\, f(\mathbf r + \mathbf d)\\), \\(a = x, y, z\\), with \\(w\_a(\mathbf d) = w(\mathbf d)\_a\\).
+The second term of the potential, \\(\nabla\cdot(\partial e\_{\mathrm{xc}}/\partial\nabla\tilde n\_\sigma)\\), is computed by applying the same \\(D\\) to the three components of \\(\partial e\_{\mathrm{xc}}/\partial\nabla\tilde n\_\sigma\\) obtained at each grid point.
 
-- Both the set of displacements and the set of 27 monomials (each up to a sign) are invariant under \\( \mathbf d \to -\mathbf d \\). The interpolant of a function even in \\( \mathbf d \\) is therefore even and has no first-order coefficients,
-  which gives \\( w\_a(-\mathbf d) = -w\_a(\mathbf d) \\), also on a skewed grid.
-- On a periodic grid, \\( D\_a^{\mathsf T} \\) has the weights \\( w\_a(-\mathbf d) \\), so \\( D\_a^{\mathsf T} = -D\_a \\). For \\( E = \Delta V\sum\_p e\_{\mathrm{xc}}(\tilde n\_p, (D\tilde n)\_p) \\),
+- **Potential:** both rules have \\(w\_a(-\mathbf d) = -w\_a(\mathbf d)\\) (for the 27-point rule the displacement set and the monomial set are invariant under \\(\mathbf d \to -\mathbf d\\), so the interpolant of an even function is even).
+  On a periodic grid, \\(D\_a^{\mathsf T}\\) has the weights \\(w\_a(-\mathbf d)\\), so \\(D\_a^{\mathsf T} = -D\_a\\). For \\(E = \Delta V\sum\_p e\_{\mathrm{xc}}(\tilde n\_p, (D\tilde n)\_p)\\),
 
 $$
 \frac{1}{\Delta V}\frac{\partial E}{\partial\tilde n\_{\sigma,p}}
@@ -362,26 +394,40 @@ $$
 {}= \frac{\partial e\_{\mathrm{xc}}}{\partial\tilde n\_\sigma}\Big\rvert\_p - \sum\_a \left(D\_a\frac{\partial e\_{\mathrm{xc}}}{\partial(\partial\_a\tilde n\_\sigma)}\right)\_p ,
 $$
 
-  which is the potential described above. No separate transpose is needed, and forces need no additional GGA term.
-- Exceptions: points where the functional itself is modified without changing the potential to match, that is, where a density or gradient floor of Section 4.3 or the clamp of \\( \zeta \\) acts.
-- This covers collinear spin. The noncollinear case (Section 4.6) is not covered, because the local spin frame varies between grid points.
-
-**Strain derivative of the fit** [Public] (derived, checked). For the stress, the grid vectors change as \\( \mathbf h\_i \to (1+\boldsymbol\epsilon)\mathbf h\_i \\) with the grid values held fixed.
-Let \\( M\_{\mathbf d m} \\) be the value of monomial \\( m \\) at displacement \\( \mathbf d \\), so that \\( w\_a(\mathbf d) = (M^{-1})\_{a\mathbf d} \\), where the row \\( a \\) is the monomial \\( x \\), \\( y \\) or \\( z \\). Then
+  which is the potential described above. No separate transpose is needed.
+- **Forces:** the grid and the weights \\(w\\) (and \\(c\_{\mathbf d}\\)) do not depend on atomic positions. The basis (Pulay) and partial-core terms with this potential stay exact, with no additional GGA term.
+- **Exceptions:** points where the functional itself is modified without changing the potential to match, that is, where a density or gradient floor of Section 4.3 or the clamp of \\(\zeta\\) acts.
+- **Spin:** this covers collinear spin. The noncollinear case (Section 4.6) is not covered, because the local spin frame varies between grid points.
+- **Stress:** hold the numbers \\(c\_{\mathbf d}\\) fixed under strain, like the grid divisions, the \\(\mathbf k\\) mesh and \\(s\_{IJ}\\). With the grid values held fixed, \\(\mathbf d \to (1+\boldsymbol\epsilon)\mathbf d\\) gives exactly \\(D \to (1+\boldsymbol\epsilon)^{-\mathsf T}D\\), and the GGA part of the stress is
 
 $$
-w^{\gamma\eta}\_a(\mathbf d) \equiv \frac{\partial w\_a(\mathbf d)}{\partial\epsilon\_{\gamma\eta}}
-{}= -\sum\_{\mathbf d'} w\_a(\mathbf d') \sum\_m d'\_\eta\\,\frac{\partial m}{\partial d\_\gamma}(\mathbf d')\\,(M^{-1})\_{m\mathbf d},\qquad
-(D^{\gamma\eta}\_a f)(\mathbf r) = \sum\_{\mathbf d} w^{\gamma\eta}\_a(\mathbf d)\\, f(\mathbf r+\mathbf d),
+{}-\Delta V\sum\_p\sum\_\sigma \partial\_\gamma\tilde n\_\sigma\\,\frac{\partial e\_{\mathrm{xc}}}{\partial(\partial\_\eta\tilde n\_\sigma)}
 $$
 
-and the stress receives \\( \Delta V\sum\_p\sum\_\sigma\sum\_a [\partial e\_{\mathrm{xc}}/\partial(\partial\_a\tilde n\_\sigma)]\_p\\,(D^{\gamma\eta}\_a\tilde n\_\sigma)\_p \\), symmetrized in \\( \gamma\eta \\).
+  for all nine components, symmetrized in \\(\gamma\eta\\). The separate strain weights and the exact/covariant option are no longer needed for the default rule.
+- **Cost of fixed \\(c\_{\mathbf d}\\):** finite-difference stress tests must pass the unstrained \\(c\_{\mathbf d}\\) to the strained cells. If \\(c\_{\mathbf d}\\) were recomputed, \\(E(\boldsymbol\epsilon)\\) would stay continuous but could have a kink of size \\(O(h^2)\\) where faces appear, for example when an orthogonal cell is sheared. A cell optimization should therefore keep \\(c\_{\mathbf d}\\) fixed, as it does the divisions.
+- **27-point comparison option:** the existing implementation inserts the 27-point gradients into the TN23 covariant form (the same expression as above), which is exact for diagonal strain but not for shear, because the 27 monomials do not span a shear-invariant space; the off-diagonal error is \\(O(h^2)\\) (confirmed by the script). Its strain derivative is not the exact derivative of its energy.
 
-- These are \\( 3\times9 \\) sets of 27 weights that depend only on the grid and are built once. The displacements should be scaled to order 1 before solving, since the condition number of \\( M \\) grows rapidly for small \\( h \\).
-- For \\( \gamma = \eta \\), \\( d\_\gamma\\,\partial m/\partial d\_\gamma \\) is a multiple of \\( m \\), which gives \\( w^{\gamma\gamma}\_a = -\delta\_{a\gamma}w\_\gamma \\).
-- For \\( \gamma \ne \eta \\), \\( d\_\eta\\,\partial m/\partial d\_\gamma \\) can leave the space of the 27 monomials (\\( x^2y \to x^3 \\)), so \\( w^{\gamma\eta}\_a \ne -\delta\_{a\gamma}w\_\eta \\), even on an orthogonal grid. The difference in \\( D^{\gamma\eta}\_a f \\) is \\( O(h^2) \\).
+[Design] FFT-based gradients are also possible, but the default is the Voronoi-neighbour rule above; the 27-point method is kept only for comparison with the existing implementation.
 
-[Design] FFT-based gradients are also possible, but for comparison with the existing implementation, the 27-point method above is the default.
+#### 4.5.4 Fixtures that change with the default rule [Design]
+
+Under the default rule the following fixtures no longer agree with the reference (issue [#18](https://github.com/shinaoka/ab-initio-common-rust-substrate/issues/18)).
+The numbers are estimates from evaluating \\(E\_{\mathrm{xc}}\\) with both rules on densities converged with the present code; the table measured on the implementation, for both rules, is required before anything is merged in sphaira-rs. Signs are new minus present.
+
+| Fixture test | Gate | Estimated change |
+|---|---:|---|
+| `fixture_gaas_acceptance_utot_f32`, `fixture_gaas_u_tot` | \\(10^{-7}\\) Ha | **+3.5e-2 Ha** |
+| `fixture_gaas_stress` | \\(10^{-6}\\) Ha | GGA term +4.2e-2 Ha, total **+2.2e-2 Ha** on the diagonal; off-diagonal stays 0 |
+| `fixture_diamond_skew_pbe_stress` | \\(10^{-6}\\) Ha | GGA term up to 2.7e-5 Ha, total up to **2.2e-4 Ha**; other density-dependent terms shift too |
+| `fixture_gaas_stress_known_gap`, `fixture_diamond_skew_pbe_stress_known_gap` | \\(10^{-6}\\) Ha | fail today, will fail by more |
+
+For Diamond_Skew_PBE, `Utot` changes by +3.4e-5 Ha and forces by up to 6.0e-5 Ha/bohr; no fixture test gates these.
+
+**Expected to stay in agreement:** GGA on orthogonal cells (H2, Methane, Methane_VNA_off, Mol_MnO, HMn, Graphite4); all LDA/LSDA fixtures (Ndia2, H2O, Benzene, Cr2, Diamond_Skew_LSDA, the optimization runs); `fixture_gaas_forces` (zero by symmetry under both rules, estimated change 2e-10 Ha/bohr).
+
+**Treatment:** the 27-point rule stays as the non-default comparison option, and the fixture tests listed above select it and keep their gates. No tolerance is loosened.
+The new default is covered by the rotation, symmetry and finite-difference tests. The rotation gate must exclude the atom-centred quadrature terms, as the LSDA control does; that deviation (2.1–2.4e-5 Ha) is issue [#17](https://github.com/shinaoka/ab-initio-common-rust-substrate/issues/17) and is not touched here.
 
 ### 4.6 Noncollinear XC [Public] [Convention]
 
@@ -512,9 +558,13 @@ The formulas are in the stress section of [Total energy and forces](energy-force
 | Analytic | Periodic Poisson: in a distorted unit cell, \\( \delta n = \cos(\mathbf G\_0\cdot\mathbf r) + c \\) → \\( \delta V\_H = 4\pi\cos(\mathbf G\_0\cdot\mathbf r)/G\_0^2 \\) (the constant \\( c \\) vanishes) | \\( 10^{-12} \\) |
 | Analytic | Spherical Coulomb cutoff: cube of edge 24 bohr, 96³ points, unit-charge Gaussian \\( (\alpha/\pi)^{3/2}e^{-\alpha r^2} \\) (\\( \alpha = 1.5 \\)); \\( \delta V\_H = \mathrm{erf}(\sqrt\alpha r)/r \\) for \\( r < L/2 - 4 \\) from the center, self-energy \\( \sqrt{\alpha/(2\pi)} \\) | \\( 10^{-8} \\) |
 | Analytic | Solving the same Gaussian without cutoff (Section 3.1, mean subtracted) gives a self-energy of 0.4296 (isolated value 0.4886): confirms the size of the periodic-image effect | \\( 10^{-4} \\) |
-| Analytic | 27-point gradient: exact for gradients of polynomials of total degree at most 2 on a distorted grid; matches central differences on an orthogonal grid | \\( 10^{-10} \\) |
-| Analytic | 27-point gradient: \\( w\_a(-\mathbf d) = -w\_a(\mathbf d) \\) on a skewed grid | \\( 10^{-12} \\) |
-| Finite difference | GGA-PBE, spin-polarized, periodic skewed grid: directional derivative of the grid energy vs. \\( \Delta V\sum v\_{\mathrm{xc}}\\,\delta n \\) with the potential of Section 4.5 | relative \\( 10^{-7} \\) |
+| Analytic | Voronoi-neighbour gradient: exact for gradients of polynomials of total degree at most 2 on a distorted grid; matches central differences on an orthogonal grid; equal weights on the 12 nearest neighbours of an fcc grid | \\(10^{-10}\\) |
+| Analytic | Voronoi-neighbour gradient: \\(w\_a(-\mathbf d) = -w\_a(\mathbf d)\\) on a skewed grid | \\(10^{-12}\\) |
+| Analytic | Voronoi-neighbour gradient: \\(w(R\mathbf d) = R w(\mathbf d)\\) under a rotation \\(R\\) of the grid (grid and field rotated together) | \\(10^{-12}\\) |
+| Analytic | 27-point comparison option: exact for total degree at most 2 on a distorted grid; central differences on an orthogonal grid; \\(w\_a(-\mathbf d) = -w\_a(\mathbf d)\\) on a skewed grid | \\(10^{-10}\\) |
+| Finite difference | GGA-PBE, spin-polarized, periodic skewed grid: directional derivative of the grid energy vs. \\(\Delta V\sum v\_{\mathrm{xc}}\\,\delta n\\) with the potential of Section 4.5 | relative \\(10^{-7}\\) |
+| Finite difference | GGA-PBE stress: derivative of the strained grid energy with fixed \\(c\_{\mathbf d}\\) vs. the GGA stress term of Section 4.5, all nine components | relative \\(10^{-6}\\) |
+| Invariant | GGA-PBE on a skewed grid: rotate cell, atoms and grid together; energy, forces and stress invariant after rotating back, excluding the atom-centred quadrature terms of Section 4.7 (issue #17) | rounding error for grid terms |
 | Analytic | XC: compare \\( \varepsilon\_{xc} \\) and \\( v\_{xc} \\) with the reference values below (libxc 7.1.2, unpolarized, Hartree) | relative \\( 10^{-6} \\) |
 | Analytic | Noncollinear: the formula for the 12 component of \\( \underline V\_{\mathrm{xc}} \\), \\( \mathrm{Tr}(\underline V\delta\underline n) = \sum v\_\sigma\delta n'\_\sigma \\) | \\( 10^{-12} \\) |
 | Invariant | Charge: \\( \Delta V\sum\_{\mathbf n} n \\) converges to the number of electrons as \\( E \\) is raised. \\( \Delta V\sum\delta n \\) is close to the system charge with reversed sign | about \\( 10^{-4} \\) at 200 Ry (to be decided) |
