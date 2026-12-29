@@ -65,6 +65,8 @@ check("PP_QIJL carries the multipole of the AE-PS difference (all l)",
 check("PP_RHOATOM is 4 pi r^2 rho: integral = z_valence", abs(integ(node("PP_RHOATOM")[1]) - zval), 1e-2)
 vloc = node("PP_LOCAL")[1]
 k = np.searchsorted(r, 8.0)
+# Strict 1e-6 check for the reference silicon file to verify Ry units;
+# the general reader rule (1e-6 warning, 1e-3 error) is in datasets.md.
 check("PP_LOCAL is in Ry: r V -> -2 z_valence", abs(r[k] * vloc[k] + 2 * zval), 1e-6)
 _, nlcc = node("PP_NLCC")
 _, aenlcc = node("PP_AE_NLCC")
