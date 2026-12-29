@@ -467,7 +467,9 @@ $$
 
 - \\( \varepsilon^{\mathrm{CA}}\_{xc} \\) is the unpolarized CA-LDA (Section 4.2, threshold \\( 10^{-15} \\)) regardless of `scf.XcType`.
   Since the support of each \\( \hat n\_I \\) lies within its \\( r\_{c,I} \\), \\( \sum\_I \hat n\_I = \hat n \\) makes the second term a partition of \\( \int\hat n\\,\varepsilon^{\mathrm{CA}}(\hat n) \\).
-- The integral is performed, centered at atom \\( I \\), with the product of a 150-point Gauss–Legendre rule on the radial interval \\( [0, r\_{c,I}] \\) and an angular Lebedev rule (`scf.Num.Leb.Grid`, default 590 points).
+- The integral is performed, centered at atom \\( I \\), with the product of a 150-point Gauss–Legendre rule on the radial interval \\( [0, r\_{c,I}] \\) and an angular Lebedev rule.
+  The number of angular points is set by `scf.Num.Leb.Grid`; allowed values are the Lebedev grid sizes 50, 110, 194, 302, 434 and 590, and any other value is an input error.
+  The default is 590 points.
   \\( \hat n(\mathbf r) \\) is the sum of \\( \hat n\_J \\) over atoms \\( J \\) (including periodic images) within interatomic distance \\( r\_{c,I}+r\_{c,J} \\) of \\( I \\).
 - **Interpolation of the partial core density.** At the \\( 10^{-7} \\) Hartree level, `Uxc0` and `Uxc1` depend on how \\( n^{\mathrm{pcc}}\_I \\) is tabulated and interpolated. The following choices reproduce the reference.
   1. On the real-space grid (the exchange-correlation sum of Section 4.4 and the subtracted sum above), \\( n^{\mathrm{pcc}}\_I \\) is interpolated from the VPS table
