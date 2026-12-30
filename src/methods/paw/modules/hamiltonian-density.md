@@ -78,7 +78,7 @@ $$
 
 with \\( 4\pi r^2\rho\_{at} \\) from the dataset (`PP_RHOATOM` in UPF) and one factor c that sets the electron number. If \\( \lvert c-1\rvert \\) is above 0.05 for a neutral cell, the program says so: the dataset or the electron count is then doubtful. The density
 goes through the same dense sphere as every other density. It can be slightly negative in space; the rule for inadmissible densities below applies. A dataset without an atomic density is an error for this start. Spin and the start of
-\\( \rho\_{ij} \\) for PAW atoms are not covered here [Open]. The converged energy does not depend on the start density (see the tests of [Eigensolver and SCF](eigensolver-scf.md)).
+\\( \rho\_{ij} \\) for PAW atoms are not covered here [Open]. For a system with one self-consistent solution the converged energy does not depend on the start density; with several solutions, the start can decide which one is found (see the tests of [Eigensolver and SCF](eigensolver-scf.md)).
 
 ## Potentials
 
