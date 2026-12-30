@@ -9,7 +9,7 @@ NG, NB, NP = 37, 9, 5
 
 
 def parts(n, k, cyclic=False):
-    """k disjoint sets that cover range(n); one is empty if k > 2."""
+    """k disjoint sets that cover range(n). Random cuts with one empty set if k > 2; dealt out in turn if cyclic."""
     p = rng.permutation(n)
     if cyclic:
         return [np.arange(i, n, k) for i in range(k)]
@@ -23,13 +23,21 @@ def cplx(*s):
     return rng.normal(size=s) + 1j * rng.normal(size=s)
 
 
-def close(a, b, what):
-    assert np.allclose(a, b, rtol=0, atol=1e-11), what
+def check(ok, what):
+    if not ok:
+        raise SystemExit(f"FAILED: {what}")
+
+
+def close(a, b, what, scale=None, terms=NG * 2 + NB):
+    """Frobenius norm of the difference against 10 eps terms scale."""
+    scale = np.linalg.norm(b) if scale is None else scale
+    check(np.linalg.norm(a - b) <= 10 * np.finfo(float).eps * terms * max(scale, 1.0), what)
 
 
 psi, other = cplx(NG, 2, NB), cplx(NG, 2, NB)
 beta, z = cplx(NG, 2, NP), np.linalg.qr(cplx(NB, NB))[0]
 f = rng.uniform(0, 2, NB)
+eps = rng.normal(size=NB)
 
 
 def flat(a):
@@ -64,31 +72,49 @@ for kg, kb, cyc in [(1, 1, False), (4, 1, False), (1, 4, False), (4, 3, False), 
     close(rot, rot_ref, "rotation")
     close(rho, rho_ref, "rho_ij")
     if sum(len(b) > 0 for b in bs) > 1:
-        assert not np.allclose(diagonal_only, gram_ref), "local products must not be enough"
+        check(not np.allclose(diagonal_only, gram_ref), "local products must not be enough")
     a, r = flat(psi), flat(rot)
     close(r @ r.conj().T, a @ a.conj().T, "unitary rotation")
 
-# Real functions at Gamma: half sphere against full sphere; G = 0 in the first or the last part.
-half_a, half_b = cplx(NG, NB), cplx(NG, NB)
-half_a[0], half_b[0] = half_a[0].real, half_b[0].real
-full = lambda h: np.concatenate([h, h[1:].conj()])
-ref = full(half_a).conj().T @ full(half_b)
-close(ref.imag, 0, "real matrix")
-for order in (1, -1):
-    m = np.zeros((NB, NB))
-    for g in np.array_split(np.arange(NG)[::order], 4):
-        w = np.where(g == 0, 1.0, 2.0)[:, None]
-        m += (half_a[g].conj().T @ (w * half_b[g])).real
-    close(m, ref.real, "half sphere")
+    # Norms, residuals A Z - B Z e, density with unequal occupations; arrays filled with NaN beyond the local part.
+    norms, res, dens = np.zeros(NB), np.zeros_like(rot_ref), np.zeros(2 * NG)
+    rows = max(map(len, gs)) + 1
+    for b in bs:
+        for g in gs:
+            pad = np.full((rows, 2, len(b) + 1), np.nan + 0j)
+            pad[: len(g), :, : len(b)] = psi[np.ix_(g, [0, 1], b)]
+            used = pad[: len(g), :, : len(b)]
+            norms[b] += (np.abs(used) ** 2).sum((0, 1))
+            for c in bs:
+                part = other[np.ix_(g, [0, 1], b)] @ (z[np.ix_(b, c)] * eps[c])
+                res[np.ix_(g, [0, 1], c)] += used @ z[np.ix_(b, c)] - part
+        box = np.zeros((2 * NG, 2, len(b)), complex)
+        for g in gs:
+            box[g] = psi[np.ix_(g, [0, 1], b)]
+        dens += ((np.abs(np.fft.ifft(box, axis=0)) ** 2).sum(1) * f[b]).sum(1)
+    close(norms, (np.abs(psi) ** 2).sum((0, 1)), "norms")
+    close(res, psi @ z - (other @ z) * eps, "residuals")
+    whole = np.concatenate([psi, np.zeros_like(psi)])
+    close(dens, ((np.abs(np.fft.ifft(whole, axis=0)) ** 2).sum(1) * f).sum(1), "density")
 
-# Density as a sum over parts of the bands; pairs of real functions share one transform.
-n = 16
-coef = np.fft.fft(rng.normal(size=(n, 5)), axis=0)
-real = np.fft.ifft(coef, axis=0)
-rho_r = (np.abs(real) ** 2).sum(1)
-acc = np.zeros(n)
-for pair in ([0, 1], [2, 3], [4]):
-    c = coef[:, pair[0]] + (1j * coef[:, pair[1]] if len(pair) == 2 else 0)
-    acc += np.abs(np.fft.ifft(c)) ** 2
-close(acc, rho_r, "pairs")
+# Real functions at Gamma: half sphere against full sphere, even and odd number of bands.
+for nb in (4, 5):
+    n = 2 * NG - 1  # G = -(NG-1) ... NG-1 in the order of the FFT
+    a, b = np.fft.fft(rng.normal(size=(n, nb)), axis=0), np.fft.fft(rng.normal(size=(n, nb)), axis=0)
+    ref = a.conj().T @ b
+    close(ref.imag, 0 * ref.imag, "real matrix", np.linalg.norm(a) * np.linalg.norm(b))
+    for order in (1, -1):  # G = 0 in the first or in the last part
+        m = np.zeros((nb, nb))
+        for g in np.array_split(np.arange(NG)[::order], 4):
+            w = np.where(g == 0, 1.0, 2.0)[:, None]
+            m += (a[g].conj().T @ (w * b[g])).real
+        close(m, ref.real, "half sphere", np.linalg.norm(a) * np.linalg.norm(b))
+    # Two real functions in one transform; the last one of an odd number alone.
+    occ, dens = rng.uniform(0, 2, nb), np.zeros(n)
+    for k in range(0, nb, 2):
+        half = a[:NG, k : k + 2]
+        full = np.concatenate([half, half[:0:-1].conj()])
+        both = np.fft.ifft(full[:, 0] + (1j * full[:, 1] if full.shape[1] == 2 else 0))
+        dens += occ[k] * both.real**2 + (occ[k + 1] * both.imag**2 if full.shape[1] == 2 else 0)
+    close(dens, (np.abs(np.fft.ifft(a, axis=0)) ** 2) @ occ, "pairs")
 print("distributed operations: all checks passed")
