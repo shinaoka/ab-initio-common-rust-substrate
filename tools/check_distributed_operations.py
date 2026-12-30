@@ -47,7 +47,7 @@ p_ref = flat(beta).conj().T @ flat(psi)
 gram_ref = flat(psi).conj().T @ flat(other)
 rot_ref = psi @ z
 norm = np.linalg.norm
-n_psi, n_other, n_beta, n_z, n_p = norm(psi), norm(other), norm(beta), norm(z), norm(p_ref)
+n_psi, n_other, n_beta, n_z = norm(psi), norm(other), norm(beta), norm(z)
 rho_ref = np.einsum("n,in,jn->ij", f, p_ref.conj(), p_ref)
 
 for kg, kb, cyc in [(1, 1, False), (4, 1, False), (1, 4, False), (4, 3, False), (3, 4, True)]:
@@ -73,7 +73,7 @@ for kg, kb, cyc in [(1, 1, False), (4, 1, False), (1, 4, False), (4, 3, False), 
     close(p, p_ref, "projections", n_beta * n_psi, 2 * NG)
     close(gram, gram_ref, "gram", n_psi * n_other, 2 * NG)
     close(rot, rot_ref, "rotation", n_psi * n_z, NB)
-    close(rho, rho_ref, "rho_ij", f.max() * n_p**2, NB)
+    close(rho, rho_ref, "rho_ij", norm(p_ref * np.sqrt(f)) ** 2, NB)
     if sum(len(b) > 0 for b in bs) > 1:
         check(not np.allclose(diagonal_only, gram_ref), "local products must not be enough")
     a, r, w = flat(psi), flat(rot), flat(local_rot)
@@ -100,7 +100,9 @@ for kg, kb, cyc in [(1, 1, False), (4, 1, False), (1, 4, False), (4, 3, False), 
     close(norms, (np.abs(psi) ** 2).sum((0, 1)), "norms", n_psi**2, 2 * NG)
     close(res, psi @ z - (other @ z) * eps, "residuals", n_psi * n_z + n_other * norm(z * eps), NB)
     whole = np.concatenate([psi, np.zeros_like(psi)])
-    close(dens, ((np.abs(np.fft.ifft(whole, axis=0)) ** 2).sum(1) * f).sum(1), "density", f.max() * n_psi**2, 2 * NG * NB)
+    psi_r = np.fft.ifft(whole, axis=0)
+    scale, terms = norm(psi_r * np.sqrt(f)) ** 2, 2 * NB + np.log2(2 * NG)
+    close(dens, ((np.abs(psi_r) ** 2).sum(1) * f).sum(1), "density", scale, terms)
 
 # Real functions at Gamma: half sphere against full sphere, even and odd number of bands.
 for nb in (4, 5):
@@ -121,5 +123,6 @@ for nb in (4, 5):
         full = np.concatenate([half, half[:0:-1].conj()])
         both = np.fft.ifft(full[:, 0] + (1j * full[:, 1] if full.shape[1] == 2 else 0))
         dens += occ[k] * both.real**2 + (occ[k + 1] * both.imag**2 if full.shape[1] == 2 else 0)
-    close(dens, (np.abs(np.fft.ifft(a, axis=0)) ** 2) @ occ, "pairs", occ.max() * norm(a) ** 2, n * nb)
+    a_r = np.fft.ifft(a, axis=0)
+    close(dens, (np.abs(a_r) ** 2) @ occ, "pairs", norm(a_r * np.sqrt(occ)) ** 2, nb + np.log2(n))
 print("distributed operations: all checks passed")

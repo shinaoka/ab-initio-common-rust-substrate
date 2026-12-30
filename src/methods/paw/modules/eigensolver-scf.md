@@ -101,9 +101,12 @@ mixing nor in the norm. SIRIUS also mixes the on-site densities on the radial me
 
 - Anderson/Pulay mixing with a history of 8, solved by a stable least-squares method. SIRIUS default: Anderson, β = 0.7.
 - Metric: Hartree-like \\( 4\pi/G^2 \\) for the charge, constant for the magnetization, and a weight for \\( \rho\_{ij} \\). [Open]: value of that weight.
-- The preconditioner K acts on the residual before the mixing of the history, \\( \delta\to K\delta \\); it changes the path, not the solution, because \\( K\delta=0 \\) only for \\( \delta=0 \\). First choices: \\( K=1 \\), and Kerker for the charge,
-  \\( K\_{\mathbf G}=G^2/(G^2+q\_0^2) \\) for \\( \mathbf G\ne0 \\). The component \\( \mathbf G=0 \\) of the charge is fixed by the electron number and is not taken from this formula. The magnetization and \\( \rho\_{ij} \\) of the atoms keep \\( K=1 \\). Test: a metal,
-  an insulator and a slab of a metal with vacuum converge to the same energy with both choices. A preconditioner from the local density of states for cells that mix them ([arXiv:2009.01665](https://arxiv.org/abs/2009.01665)) is [Open].
+- The preconditioner K acts on the residual before the mixing of the history, \\( \delta\to K\delta \\). First choices: \\( K=1 \\), and Kerker for the charge, \\( K\_{\mathbf G}=G^2/(G^2+q\_0^2) \\) for \\( \mathbf G\ne0 \\).
+  The component \\( \mathbf G=0 \\) of the charge, the magnetization and \\( \rho\_{ij} \\) keep \\( K=1 \\). This preserves the electron number in both forms: input and output are admissible, so the residual obeys \\( \delta n\_{\mathbf G=0}=0 \\)
+  in the augmented form and \\( \Omega\\,\delta n\_{v,\mathbf G=0}+\sum\_{a,ij}q^a\_{ij}\\,\delta\rho^a\_{ij}=0 \\) in the separate form, where the smooth part alone need not vanish at \\( \mathbf G=0 \\); K leaves both terms as they are. A preconditioner that changes
+  \\( \rho\_{ij} \\) has to change \\( n\_{v,\mathbf G=0} \\) with it. On the residuals that obey the constraint K is invertible, so it changes the path and not the solution. Tests: the constraint after K for a PAW case with \\( \delta n\_{v,\mathbf G=0}\ne0 \\);
+  a metal, an insulator and a slab of a metal with vacuum reach the same energy with both choices, and convergence is judged by the residual without K. A preconditioner from the local density of states for cells that mix them
+  ([arXiv:2009.01665](https://arxiv.org/abs/2009.01665)) is [Open].
 - Kerker preconditioning of the **charge** for metals, off for insulators. The \\( \mathbf G=0 \\) component of the magnetization is mixed like the others; a factor 0 there would freeze the total moment.
 - The charge is a constraint, not a result of mixing. At the start, after a restart, after a change of the cell and after mixing: augmented form \\( \Omega n\_{\mathbf G=0}=N\_{el} \\); separate form
   \\( \int n\_v+\sum\rho\_{ij}q\_{ij}=N\_{el} \\) and \\( \int\tilde\rho=0 \\). The norm below does not see a violation.

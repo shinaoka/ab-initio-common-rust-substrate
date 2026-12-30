@@ -61,7 +61,7 @@ The eigenvalues and eigenvectors of the subspace problem do not refer to the div
 ## Tests
 
 **Tolerance.** For a result X with reference X₀, \\( \lVert X-X\_0\rVert\_F\le c\\,\epsilon\\,n\\,\lVert A\rVert\_F\lVert B\rVert\_F \\), with the two factors of the product (for sums over bands with the weights included), the machine precision
-\\( \epsilon \\), the number n of terms in the sum and c = 10. For a difference of two products (residual) the two bounds are added. Divisions compared: one part; G only; bands only; both.
+\\( \epsilon \\), the number n of terms in the sum and c = 10. For a difference of two products (residual) the two bounds are added. For \\( \rho\_{ij} \\) both factors are \\( \sqrt{f\_n}P\_{in} \\); for \\( n\_v \\) they are \\( \sqrt{f\_n}\\,\psi\_{n\sigma}(\mathbf r) \\) in real space, and n also counts the levels \\( \log\_2N \\) of the transform. Divisions compared: one part; G only; bands only; both.
 
 Identities, checked in `tools/check_distributed_operations.py`:
 
