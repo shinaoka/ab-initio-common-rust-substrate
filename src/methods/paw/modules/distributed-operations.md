@@ -25,8 +25,8 @@ $$
 
 All sums are within one k point and channel. \\( f\_n \\) are the occupations of the [functional](functional-onsite.md#notation), which already contain the k weight and the spin multiplicity; the results for \\( n\_v \\) and \\( \rho\_{ij} \\) are then
 added over k points and, where the total is wanted, over channels, once for each k point and channel and not once for each copy. \\( n\_v \\) is the smooth valence density without core and augmentation. The index i of a
-projector counts atom, radial channel, l and m; for spinors also the spin component in which the projector is nonzero, so that D and q may couple the components. \\( \rho\_{ij} \\) is then a matrix in spin: its trace gives the
-charge, the other combinations the magnetization. \\( n\_v \\) above is the charge; the magnetization density needs the products of the two components at each point in the same way.
+projector counts atom, radial channel, l and m; for spinors also the spin component in which the projector is nonzero, so that D and q may couple the components. \\( \rho\_{ij} \\) is then also a matrix in spin. The charge part is the sum of its diagonal spin blocks, with both projector
+indices (atom, channel, l, m) kept; the other combinations of the spin blocks give the magnetization. \\( n\_v \\) above is the charge; the magnetization density needs the products of the two components at each point in the same way.
 
 | Operation | Sum over G parts | Bands of other parts needed |
 |---|---|---|
@@ -61,7 +61,7 @@ The eigenvalues and eigenvectors of the subspace problem do not refer to the div
 ## Tests
 
 **Tolerance.** For a result X with reference X₀, \\( \lVert X-X\_0\rVert\_F\le c\\,\epsilon\\,n\\,\lVert A\rVert\_F\lVert B\rVert\_F \\), with the two factors of the product (for sums over bands with the weights included), the machine precision
-\\( \epsilon \\), the number n of terms in the sum and c = 10. Divisions compared: one part; G only; bands only; both.
+\\( \epsilon \\), the number n of terms in the sum and c = 10. For a difference of two products (residual) the two bounds are added. Divisions compared: one part; G only; bands only; both.
 
 Identities, checked in `tools/check_distributed_operations.py`:
 
@@ -69,7 +69,7 @@ Identities, checked in `tools/check_distributed_operations.py`:
 - The same with sets of unequal size, with empty sets, with bands dealt out in turn instead of in contiguous parts, and with the G vectors permuted.
 - Rows and columns that only fill an array to a common length do not enter: with NaN in them nothing changes.
 - Half sphere at Γ for real functions: G = 0 in the first and in the last part; an even and an odd number of bands; agreement with the full sphere.
-- A unitary rotation that mixes bands of different parts leaves \\( \Psi\Psi^\dagger \\) unchanged. Products inside the parts only fail the test of \\( A^\dagger B \\) and of this invariant.
+- A unitary rotation that mixes bands of different parts leaves \\( \Psi\Psi^\dagger \\) unchanged. Products formed only inside the parts fail both the test of \\( A^\dagger B \\) and this invariant.
 
 Tests of an implementation:
 

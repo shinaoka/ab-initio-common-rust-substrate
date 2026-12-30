@@ -29,7 +29,8 @@ Checks: `tools/check_paw_design.py` (equations, synthetic data), `tools/check_di
 - SIRIUS (BSD-3-Clause), commit 035af6f: source of ported kernels, and component-level oracle.
 - SpFFT, SPLA, COSTA (BSD-3-Clause): sphere FFT, products and change of division of distributed matrices; may be read and ported.
 - DFTK.jl, Wannier.jl (MIT); NWChem `nwpw/paw` (ECL-2.0): may be read.
-- Quantum ESPRESSO, ABINIT, Qbox, GPAW, libPAW, atompaw (GPL) and Wannier90 (LGPL-2.1): papers, manuals and
+- Qbox (GPL-2.0): papers and manuals only.
+- Quantum ESPRESSO, ABINIT, GPAW, libPAW, atompaw (GPL) and Wannier90 (LGPL-2.1): papers, manuals and
   black-box runs only. Their source is not read by implementers.
 
 See [Prior art](../../substrate/prior-art.md) and [Licensing](../../process/license.md).
