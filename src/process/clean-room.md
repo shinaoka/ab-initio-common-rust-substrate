@@ -2,7 +2,7 @@
 
 This procedure applies whenever a specification draws on a **reference code** whose license
 does not allow its code to be reused under MIT/Apache-2.0 (GPL codes such as OpenMX,
-Quantum ESPRESSO, ABINIT, GPAW, Elk; proprietary codes such as WIEN2k).
+Quantum ESPRESSO, ABINIT, Qbox, GPAW, Elk; proprietary codes such as WIEN2k).
 For permissively licensed references (e.g. SIRIUS, FLEUR, dftatom; see
 [Prior art](../substrate/prior-art.md)) the procedure is not required, but their license
 and copyright notices must be respected and recorded in the chapter that uses them.

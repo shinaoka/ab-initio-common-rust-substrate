@@ -39,7 +39,7 @@ Codes, libraries and data that inform the substrate. Licenses were checked again
 
 ## GPL or proprietary (papers only, or clean room)
 
-Quantum ESPRESSO, ABINIT, GPAW, Elk, exciting, SIESTA, CP2K, SPARC, Octopus, atompaw, pslibrary,
+Quantum ESPRESSO, ABINIT, [Qbox](https://github.com/qboxcode/qbox-public) (GPL-2.0), GPAW, Elk, exciting, SIESTA, CP2K, SPARC, Octopus, atompaw, pslibrary,
 GBRV (GPL); ecalj (AGPL-3, with a clause extending AGPL to AI-generated output); REST (GPL-2.0, Rust);
 VASP and WIEN2k (proprietary). Their published methods are fair game; their code is not.
 
@@ -47,6 +47,8 @@ Methodologically notable among them:
 
 - **CP2K (GPW/GAPW):** localized Gaussian basis for orbitals with plane waves for the density;
   GAPW adds PAW-like atomic augmentation to a localized basis. A precedent for LCAO + augmentation.
+- **Qbox:** plane waves with the coefficients divided over G vectors and bands at the same time; the precedent for the
+  [divided operations](../methods/paw/modules/distributed-operations.md) of the PAW part. Papers only.
 - **GPAW:** PAW with plane-wave, real-space-grid and LCAO bases in one code.
 
 ## Verification data
