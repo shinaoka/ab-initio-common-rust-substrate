@@ -68,6 +68,18 @@ $$
 - With magnetic moments, the irreducible mesh and the symmetrization use the same subgroup: operations that map an atom to one with a different moment are dropped. Otherwise
   opposite moments of equivalent atoms average to zero.
 
+### Start density [Design]
+
+The first density is the superposition of the atomic valence densities of the datasets,
+
+$$
+n^{start}\_{\mathbf G}=\frac{c}{\Omega}\sum\_a e^{-i\mathbf G\cdot\mathbf R\_a}\int\_0^\infty 4\pi r^2\rho^a\_{at}(r)\\,j\_0(Gr)\\,dr ,\qquad \Omega\\,n^{start}\_{\mathbf G=0}=N\_{el},
+$$
+
+with \\( 4\pi r^2\rho\_{at} \\) from the dataset (`PP_RHOATOM` in UPF) and one factor c that sets the electron number. If \\( \lvert c-1\rvert \\) is above 0.05 for a neutral cell, the program says so: the dataset or the electron count is then doubtful. The density
+goes through the same dense sphere as every other density. It can be slightly negative in space; the rule for inadmissible densities below applies. A dataset without an atomic density is an error for this start. Spin and the start of
+\\( \rho\_{ij} \\) for PAW atoms are not covered here [Open]. The converged energy does not depend on the start density (see the tests of [Eigensolver and SCF](eigensolver-scf.md)).
+
 ## Potentials
 
 $$
