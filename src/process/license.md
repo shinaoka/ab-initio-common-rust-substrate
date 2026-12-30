@@ -24,13 +24,13 @@ adapt code from GPL or proprietary reference codes; see [Clean-room procedure](c
 | FFTW | GPL-2.0+ | Not linked | Use permissive FFTs (rustfft, cuFFT, rocFFT) |
 | ELPA | LGPL-3.0 | Distributed eigensolver via FFI | Link dynamically |
 | MAGMA, COSMA, GEMMul8 | BSD-3 / BSD-3 / MIT | GPU eigensolvers, distributed GEMM, emulated FP64 GEMM via FFI | Permissive; GEMMul8 LICENSE (MIT, RIKEN R-CCS) checked; keep notices if code is reused |
-| Quantum ESPRESSO, ABINIT, GPAW, Elk, exciting | GPL | Clean-room references; fixture generation | Code must not be copied; libPAW (in ABINIT) is treated as GPL |
+| Quantum ESPRESSO, ABINIT, Qbox, GPAW, Elk, exciting | GPL | Clean-room references; fixture generation | Code must not be copied; libPAW (in ABINIT) is treated as GPL |
 | WIEN2k, VASP | Proprietary | Published results only | — |
 | SIRIUS | BSD-3-Clause | Algorithm reference for PAW and FP-LAPW; possible verification oracle | Permissive; keep notices if code is reused |
 | FLEUR | MIT | Algorithm reference and oracle for FLAPW | Permissive |
 | dftatom | MIT | Radial Schrödinger/Dirac solvers | Permissive |
 | ACWF verification data | CC BY 4.0 | All-electron equation-of-state references | Cite the data set |
-| SpFFT, SPLA, COSTA | BSD-3-Clause | Algorithm references for sphere FFT and distributed GEMM | Permissive; keep notices if code is reused |
+| SpFFT, SPLA, COSTA | BSD-3-Clause | Algorithm references for sphere FFT, distributed GEMM and change of a matrix division | Permissive; keep notices if code is reused |
 | Wannier.jl, DFTK.jl | MIT | Algorithm references (Wannier functions, plane-wave SCF) | Permissive |
 | Wannier90 | LGPL-2.1 | Black-box reference; public file formats | Source is not used |
 | pslibrary | GPL-2.0 | PAW and ultrasoft datasets read at run time | Not bundled; tests fetch files by URL and hash |

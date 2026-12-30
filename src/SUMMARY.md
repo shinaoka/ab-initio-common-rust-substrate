@@ -56,6 +56,7 @@
 - [Energy functional and on-site terms](methods/paw/modules/functional-onsite.md)
 - [Hamiltonian and density](methods/paw/modules/hamiltonian-density.md)
 - [Eigensolver and SCF](methods/paw/modules/eigensolver-scf.md)
+- [Operations on divided wavefunctions](methods/paw/modules/distributed-operations.md)
 - [Forces and stress](methods/paw/modules/forces-stress.md)
 - [Wannier functions](methods/paw/modules/wannier.md)
 - [Conventions for comparison with Quantum ESPRESSO](methods/paw/modules/qe-conventions.md)
