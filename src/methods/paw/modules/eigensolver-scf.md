@@ -36,6 +36,9 @@ $$
 - After a loss of rank the block is filled up with new independent vectors, orthogonalized with S, and H and S are applied to them. Otherwise start vectors that span an
   invariant subspace of too small dimension give zero residuals and the missing bands are never found. More bands than the dimension is an error.
 - H Φ and S Φ are rotated together with Φ, never recomputed. This is why H and S are applied only to the new vectors.
+- The projected matrices are \\( \Phi^\dagger(H\Phi) \\) and \\( \Phi^\dagger(S\Phi) \\) in the plain inner product of the coefficients (at Γ the real one of [Operations on divided wavefunctions](distributed-operations.md)): S enters once, through \\( S\Phi \\). If \\( S=1 \\),
+  \\( S\Phi=\Phi \\). The projected overlap may be replaced by the unit matrix only while \\( \lVert\Phi^\dagger S\Phi-1\rVert \\) is below the tolerance of the orthonormalization; otherwise the generalized problem is solved.
+- Four numbers are kept apart: occupied states, requested bands, bands with corrections in this step, and the dimension of the subspace.
 - Locking must not block another band. If v is kept orthogonal to a locked u, the part of its residual along u is \\( [(H-\varepsilon\_uS)u]^\dagger v \\), and no correction outside u removes it. Added bands with a loose tolerance are
   therefore only locked softly: they get no corrections but stay in the subspace of the Rayleigh–Ritz step. The same holds for any locked band whose residual limits a wanted one. Test: three states, start in
   span(e₂, e₃), weak coupling H₁₃, stronger H₁₂.
@@ -46,7 +49,7 @@ $$
 - Before a band is called converged, its residual is computed from the stored HΦ and SΦ, also after a restart or a change of its position. A small change of the eigenvalue alone proves nothing: it is zero for an
   unchanged block. Test: an unchanged block that is not invariant.
 - The solver returns the residual norm per band and never reports an unconverged band as converged.
-- Later: a solver without a growing subspace (Chebyshev filter or RMM-DIIS) for large cells.
+- Later: a solver without a growing subspace (Chebyshev filter or RMM-DIIS) for large cells. For PAW the filter needs \\( S^{-1} \\) ([arXiv:1406.4350](https://arxiv.org/abs/1406.4350)); Davidson does not.
 
 ## Occupations
 
@@ -98,6 +101,9 @@ mixing nor in the norm. SIRIUS also mixes the on-site densities on the radial me
 
 - Anderson/Pulay mixing with a history of 8, solved by a stable least-squares method. SIRIUS default: Anderson, β = 0.7.
 - Metric: Hartree-like \\( 4\pi/G^2 \\) for the charge, constant for the magnetization, and a weight for \\( \rho\_{ij} \\). [Open]: value of that weight.
+- The preconditioner K acts on the residual before the mixing of the history, \\( \delta\to K\delta \\); it changes the path, not the solution, because \\( K\delta=0 \\) only for \\( \delta=0 \\). First choices: \\( K=1 \\), and Kerker for the charge,
+  \\( K\_{\mathbf G}=G^2/(G^2+q\_0^2) \\) for \\( \mathbf G\ne0 \\). The component \\( \mathbf G=0 \\) of the charge is fixed by the electron number and is not taken from this formula. The magnetization and \\( \rho\_{ij} \\) of the atoms keep \\( K=1 \\). Test: a metal,
+  an insulator and a slab of a metal with vacuum converge to the same energy with both choices. A preconditioner from the local density of states for cells that mix them ([arXiv:2009.01665](https://arxiv.org/abs/2009.01665)) is [Open].
 - Kerker preconditioning of the **charge** for metals, off for insulators. The \\( \mathbf G=0 \\) component of the magnetization is mixed like the others; a factor 0 there would freeze the total moment.
 - The charge is a constraint, not a result of mixing. At the start, after a restart, after a change of the cell and after mixing: augmented form \\( \Omega n\_{\mathbf G=0}=N\_{el} \\); separate form
   \\( \int n\_v+\sum\rho\_{ij}q\_{ij}=N\_{el} \\) and \\( \int\tilde\rho=0 \\). The norm below does not see a violation.
